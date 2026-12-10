@@ -201,7 +201,8 @@ idf.py build flash
 | `components/gui/service/` | Wi-Fi、摄像头、网络、存储等服务 |
 | `components/gui/lv_init.c` | LVGL 显示与触摸接入 |
 | `components/wifi/`、`ethernet/`、`sdcard/` | 外设初始化 |
-| `cmake/` | 组件兼容补丁和测试图片构建 |
+| `main/CMakeLists.txt` | 显示测试图片生成和分区烧录 |
+| `cmake/patches/` | LVGL 和 C6 复位的兼容补丁 |
 
 新增屏幕时，在 `components/panel/panels/` 添加参数文件，并更新 `components/panel/panel.h`
 和 `components/display/Kconfig.projbuild` 中的选择项。屏幕参数不绑定触摸芯片。
@@ -211,7 +212,7 @@ idf.py build flash
 
 LVGL 使用 Registry 的 `esp_lvgl_port`，依赖版本由 `dependencies.lock` 固定。
 其他任务调用 LVGL API 时使用 `lvgl_port_lock(0)` / `lvgl_port_unlock()`。
-组件兼容补丁在编译时自动应用；不要直接修改 `managed_components`，升级依赖前需核对 `cmake/` 中的版本要求。
+编译时通过 Git 将适用的补丁应用到 `build/` 下的源码副本。升级相关依赖时，请核对 `cmake/patches/` 中的改动。
 
 ## 联系方式
 

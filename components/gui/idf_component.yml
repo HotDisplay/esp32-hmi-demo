@@ -1,5 +1,6 @@
 dependencies:
-  espressif/esp_lvgl_port: "^2.9.0"
+  # ESP32-P4 with ESP-IDF 6.0 uses a compatibility patch for this release.
+  espressif/esp_lvgl_port: "2.9.0"
   espressif/esp_video:
     version: "2.5.0"
     matches:
