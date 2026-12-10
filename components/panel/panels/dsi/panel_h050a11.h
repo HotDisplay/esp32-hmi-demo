@@ -7,7 +7,7 @@
 
 #define BSP_PANEL_NAME          "H050A11 (5.0 inch / 480x854)"
 
-#define LCD_FREQ_MHZ            31
+#define LCD_FREQ_MHZ            30
 #define LCD_H_RES               480
 #define LCD_V_RES               854
 #define LCD_HSYNC               10      /* HSPW  */
