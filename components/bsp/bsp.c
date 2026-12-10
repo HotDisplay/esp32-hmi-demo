@@ -183,7 +183,7 @@ uint32_t bsp_backlight_get_brightness(void) {
 /* Turn the backlight ON. Call this only after LVGL has finished initializing,
  * so the panel is never lit with an unrendered frame. */
 void bsp_backlight_enable(void) {
-    bsp_backlight_set_brightness(60);
+    bsp_backlight_set_brightness(20);
 }
 
 /* Touch controller initialization lives in the `touch` component
