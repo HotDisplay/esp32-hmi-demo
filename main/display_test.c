@@ -1,6 +1,6 @@
 /**
  * @file display_test.c
- * @brief 配置开启时上电独占 LCD 运行原生测试，不进入 GUI。
+ * @brief 实现上电原生显示测试的画面绘制、双缓冲刷新和背光控制。
  *
  * @copyright Copyright (c) 2026 Hot Display Technology Co.,Ltd
  * @author Lee
@@ -31,6 +31,16 @@ static const char *TAG = "LCD_TEST";
 
 _Static_assert(LCD_NUM_FB == 2, "LCD test requires two frame buffers");
 
+/**
+ * @brief 在显示驱动的中断回调中通知测试任务。
+ *
+ * RGB 路径使用帧缓冲完成事件，MIPI DPI 路径使用刷新完成事件。
+ *
+ * @param[in] panel 触发事件的面板句柄。
+ * @param[in] event 驱动提供的完成事件数据。
+ * @param[in] ctx 注册回调时传入的帧完成计数信号量。
+ * @return 唤醒了更高优先级的任务时返回 true。
+ */
 #if CONFIG_DISPLAY_INTERFACE_RGB
 static bool IRAM_ATTR frame_done(esp_lcd_panel_handle_t panel,
                                 const esp_lcd_rgb_panel_event_data_t *event, void *ctx)
@@ -44,13 +54,22 @@ static bool IRAM_ATTR frame_done(esp_lcd_panel_handle_t panel,
     return woken == pdTRUE;
 }
 
+/**
+ * @brief 提交一帧并等待上一帧缓冲可复用。
+ *
+ * 提交后清空已积存的通知，再等待两次完成事件，覆盖缓冲切换及
+ * DMA 或中转缓冲对上一帧的剩余读取。
+ *
+ * @param[in] panel 已初始化的显示面板。
+ * @param[in] fb 已填充完整测试画面的驱动帧缓冲。
+ * @param[in] done 帧完成计数信号量。
+ * @return 成功时返回 ESP_OK，提交失败或等待超时时返回相应的错误码。
+ */
 static esp_err_t present(esp_lcd_panel_handle_t panel, void *fb, SemaphoreHandle_t done)
 {
     ESP_RETURN_ON_ERROR(esp_lcd_panel_draw_bitmap(panel, 0, 0, LCD_H_RES, LCD_V_RES, fb),
                         TAG, "submit frame");
     while (xSemaphoreTake(done, 0) == pdTRUE) {}
-    /* Allow both the pending buffer switch and the old DMA/bounce buffer to
-     * finish before the previous frame buffer is reused. */
     for (int i = 0; i < 2; i++) {
         ESP_RETURN_ON_FALSE(xSemaphoreTake(done, pdMS_TO_TICKS(1000)) == pdTRUE,
                             ESP_ERR_TIMEOUT, TAG, "frame refresh timeout");
@@ -58,6 +77,15 @@ static esp_err_t present(esp_lcd_panel_handle_t panel, void *fb, SemaphoreHandle
     return ESP_OK;
 }
 
+/**
+ * @brief 按显示接口的像素格式填充整帧测试图样。
+ *
+ * RGB 并口帧缓冲使用 RGB565，MIPI DPI 帧缓冲按 B、G、R 字节顺序存放
+ * RGB888 像素。灰阶和彩条在屏宽不小于屏高时使用竖条，其余情况使用横条。
+ *
+ * @param[out] fb 当前可写的整屏帧缓冲。
+ * @param[in] pattern 纯色、灰阶、彩条或棋盘格的图样编号。
+ */
 static void fill_pattern(void *fb, unsigned pattern)
 {
     unsigned count = pattern == DISPLAY_TEST_GRAYSCALE ? 16 :
@@ -69,11 +97,9 @@ static void fill_pattern(void *fb, unsigned pattern)
 #if CONFIG_DISPLAY_INTERFACE_RGB
         uint16_t *row = (uint16_t *)fb + y * LCD_H_RES;
 #else
-        /* RGB888 is stored as B, G, R bytes in the current DPI framebuffer. */
         uint8_t *row = (uint8_t *)fb + y * LCD_H_RES * TEST_PIXEL_BYTES;
 #endif
         for (unsigned x = 0; x < LCD_H_RES; x++) {
-            /* Landscape: vertical bands. Portrait: horizontal bands. */
             unsigned level = pattern == DISPLAY_TEST_CHECKERBOARD ?
                 (x / DISPLAY_TEST_CHECKER_SIZE + y / DISPLAY_TEST_CHECKER_SIZE) & 1 :
                 LCD_H_RES >= LCD_V_RES ? x * count / LCD_H_RES : y * count / LCD_V_RES;
@@ -119,7 +145,7 @@ esp_err_t display_test_run(esp_lcd_panel_handle_t panel)
 
     display_test_image_t image;
     display_test_image_open(&image);
-    unsigned next_fb = 1; /* The driver initially scans fb[0]. */
+    unsigned next_fb = 1; /* 驱动初始扫描 fb[0]，先绘制另一块缓冲。 */
     bool backlight_on = false;
     while (true) {
         for (unsigned stage = 0; stage < (image.pixels ? DISPLAY_TEST_PATTERN_COUNT : DISPLAY_TEST_IMAGE); stage++) {
@@ -132,7 +158,7 @@ esp_err_t display_test_run(esp_lcd_panel_handle_t panel)
             err = present(panel, fb[next_fb], done);
             if (err != ESP_OK) {
                 display_test_image_close(&image);
-                /* The caller aborts on failure; keep the callback context alive. */
+                /* 驱动仍可能调用刷新回调，保留其信号量上下文。 */
                 return err;
             }
             next_fb ^= 1;
