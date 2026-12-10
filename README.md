@@ -47,7 +47,7 @@ ST7123 使用板级触摸 I²C 总线（地址 `0x55`，时钟 100 kHz），复�
 
 | 板型 | 主控 | 显示接口 | 其他外设 |
 |------|------|----------|----------|
-| HTM-H050A29-ESP-StdRGB_V0 | ESP32-S3 | RGB 16-bit | 原生 Wi-Fi、触摸 |
+| HTM-H050A29-ESP-A01_V0 | ESP32-S3 | RGB 16-bit | 原生 Wi-Fi、触摸 |
 | ESP32P4-DEMO-A02_V0 | ESP32-P4 | RGB 16-bit、MIPI DSI | C6 Wi-Fi、以太网、SD 卡、CSI 摄像头、触摸 |
 
 引脚定义位于 `components/bsp/boards/`。更换显示屏时应核对 FPC 引脚、电源和所需转接板；菜单中的屏幕选项负责选择驱动参数。

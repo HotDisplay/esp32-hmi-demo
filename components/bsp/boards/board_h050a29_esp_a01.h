@@ -1,10 +1,16 @@
+/**
+ * @file board_h050a29_esp_a01.h
+ * @brief 定义 HTM-H050A29-ESP-A01_V0 的 ESP32-S3 RGB、背光和触摸引脚。
+ *
+ * @copyright Copyright (c) 2026 Hot Display Technology Co.,Ltd
+ * @author Lee
+ * @date 2026-12-10
+ */
 #pragma once
-
-/* ===== Board: HTM-H050A29-ESP-StdRGB_V0 (ESP32-S3 RGB Driver Board) ===== */
 
 #include "driver/gpio.h"
 
-#define BSP_BOARD_NAME          "HTM-H050A29-ESP-StdRGB_V0"
+#define BSP_BOARD_NAME          "HTM-H050A29-ESP-A01_V0"
 
 /* Backlight */
 #define LCD_BACKLIGHT_ON        1

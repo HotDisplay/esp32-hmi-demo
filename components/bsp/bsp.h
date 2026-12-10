@@ -21,8 +21,8 @@ extern "C" {
 #endif
 
 /* ===== Board selection (pinout) ===== */
-#if CONFIG_BSP_BOARD_H050A29_ESP_STDRGB
-#include "board_h050a29_esp_stdrgb.h"
+#if CONFIG_BSP_BOARD_H050A29_ESP_A01
+#include "board_h050a29_esp_a01.h"
 #elif CONFIG_BSP_BOARD_ESP32P4_DEMO_A02
 #include "board_esp32p4_demo_a02.h"
 #else
