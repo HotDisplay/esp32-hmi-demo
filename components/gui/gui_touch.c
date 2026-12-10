@@ -1,4 +1,13 @@
+/**
+ * @file gui_touch.c
+ * @brief Collect touch samples and deliver them to the LVGL input device.
+ *
+ * @copyright Copyright (c) 2026 Hot Display Technology Co.,Ltd
+ * @author Lee
+ * @date 2026-11-28
+ */
 #include "gui_touch.h"
+#include "sdkconfig.h"
 
 #include <string.h>
 #include "driver/gpio.h"
@@ -147,6 +156,12 @@ lv_indev_t *gui_touch_add(lv_display_t *display, esp_lcd_touch_handle_t touch)
         if (xTaskCreate(sample_task, "touch_read", 4096, NULL, 11, &s_touch.task) == pdPASS) {
             esp_err_t err = esp_lcd_touch_register_interrupt_callback(touch, interrupt_cb);
             if (err == ESP_OK) {
+#if defined(CONFIG_BSP_TOUCH_ST7123)
+                /* A report can hold INT active before the ISR is installed. */
+                if (gpio_get_level(touch->config.int_gpio_num) == touch->config.levels.interrupt) {
+                    xTaskNotifyGive(s_touch.task);
+                }
+#endif
                 lvgl_port_unlock();
                 return s_touch.indev;
             }

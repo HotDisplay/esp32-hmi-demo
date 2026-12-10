@@ -123,6 +123,24 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.2.1
+  espressif/esp_lcd_touch_st7123:
+    component_hash: c43fd76fb12b4dd1bf30d60e99e4ec150b16e17cafc942a58e6274d4b68e71fe
+    dependencies:
+    - name: espressif/cmake_utilities
+      registry_url: https://components.espressif.com
+      require: private
+      version: 0.*
+    - name: espressif/esp_lcd_touch
+      registry_url: https://components.espressif.com
+      require: public
+      version: ^1
+    - name: idf
+      require: private
+      version: '>=4.4.2'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.0.2
   espressif/esp_lvgl_port:
     component_hash: d3c020b45c3dfc0d1706a83b63a1c34a6eb444a6e935f9afff79f92b7b94dcef
     dependencies:
@@ -293,10 +311,11 @@ direct_dependencies:
 - espressif/esp_hosted
 - espressif/esp_io_expander_tca95xx_16bit
 - espressif/esp_lcd_touch_gt911
+- espressif/esp_lcd_touch_st7123
 - espressif/esp_lvgl_port
 - espressif/esp_video
 - espressif/esp_wifi_remote
 - lvgl/lvgl
-manifest_hash: f9c8b3b72b308bf7304b697516a3eca0c261896f14232c659b1f508873958765
+manifest_hash: 1048b4f9ce4fef36eb4e42571e730fc16bb2f4a76a8d477cf64a0a1be2df51dd
 target: esp32p4
 version: 3.0.0

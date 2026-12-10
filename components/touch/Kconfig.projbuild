@@ -1,3 +1,10 @@
+# @file Kconfig.projbuild
+# @brief Configure the touch controller independently of the display panel.
+#
+# @copyright Copyright (c) 2026 Hot Display Technology Co.,Ltd
+# @author Lee
+# @date 2026-11-28
+
 menu "Touch Selection"
 
     config DISPLAY_USE_TOUCHPAD
@@ -20,6 +27,11 @@ menu "Touch Selection"
 
         config BSP_TOUCH_AXS15260D
             bool "AXS15260D"
+
+        config BSP_TOUCH_ST7123
+            bool "ST7123 (In-cell)"
+            help
+                Use the board's dedicated touch reset and interrupt pins.
     endchoice
 
     config BSP_TOUCH_NONE

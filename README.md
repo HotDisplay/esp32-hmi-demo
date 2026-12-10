@@ -34,10 +34,11 @@ ESP32-S3 板将第一条命令改为 `idf.py set-target esp32s3`。将 `COM3` �
 | `Display Selection → Display Interface` | 选择 RGB 或 MIPI DSI |
 | `Display Selection → RGB LCD Panel / MIPI DSI LCD Panel` | 选择屏幕型号 |
 | `Touch Selection → Enable Touch Panel` | 有触摸时启用，默认关闭 |
-| `Touch Selection → Touch Controller` | 根据实际芯片选择 GT911 或 AXS15260D |
+| `Touch Selection → Touch Controller` | 根据实际芯片选择 GT911、AXS15260D 或 ST7123 (In-cell) |
 | `Display Test Demo → Run native LCD test instead of LVGL` | 关闭时运行 HMI，开启时运行纯色 / 灰阶测试 |
 
 显示屏和触摸驱动分别选择。例如 H028A29 可搭配 GT911 或 AXS15260D，切换屏幕型号不会自动切换触摸驱动。
+ST7123 使用板级触摸 I²C 总线（地址 `0x55`，时钟 100 kHz），复位和中断分别接 BSP 的触摸 RST 和 INT。RST 低有效，INT 下降沿触发。
 烧录后可从开机日志的 `Board`、`Panel`、`Screen` 确认配置。
 
 ## 支持的硬件
@@ -202,7 +203,7 @@ idf.py build flash
 | `components/gui/lv_init.c` | LVGL 显示与触摸接入 |
 | `components/wifi/`、`ethernet/`、`sdcard/` | 外设初始化 |
 | `main/CMakeLists.txt` | 显示测试图片生成和分区烧录 |
-| `cmake/patches/` | LVGL 和 C6 复位的兼容补丁 |
+| `cmake/patches/` | LVGL、C6 复位和 ST7123 的兼容补丁 |
 
 新增屏幕时，在 `components/panel/panels/` 添加参数文件，并更新 `components/panel/panel.h`
 和 `components/display/Kconfig.projbuild` 中的选择项。屏幕参数不绑定触摸芯片。

@@ -76,3 +76,9 @@ if(IDF_TARGET STREQUAL "esp32p4" AND CONFIG_BSP_BOARD_ESP32P4_DEMO_A02 AND
     patch_component_source(espressif__esp_hosted 2.12.3
         host/drivers/transport/sdio/sdio_drv.c esp_hosted_c6_reset.patch)
 endif()
+
+# 通过 menuconfig 的 Touch Selection 选择 ST7123 后，使用分开的 I²C 写、读和触点数校验。
+if(CONFIG_BSP_TOUCH_ST7123)
+    patch_component_source(espressif__esp_lcd_touch_st7123 1.0.2
+        esp_lcd_touch_st7123.c esp_lcd_touch_st7123_read.patch)
+endif()

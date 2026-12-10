@@ -1,0 +1,11 @@
+# @file idf_component.yml
+# @brief Declare the official ST7123 driver dependency for the touch component.
+#
+# @copyright Copyright (c) 2026 Hot Display Technology Co.,Ltd
+# @author Lee
+# @date 2026-11-28
+
+dependencies:
+  espressif/esp_lcd_touch_st7123:
+    version: "1.0.2"
+    require: private
