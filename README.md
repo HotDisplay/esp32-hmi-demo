@@ -65,6 +65,8 @@ ESP32-S3 板将第一条命令改为 `idf.py set-target esp32s3`。将 `COM3` �
 | MIPI DSI | H050A11 | 480 × 854 |
 | MIPI DSI | H055A01 | 720 × 1280 |
 | MIPI DSI | H055A05 | 720 × 1280 |
+| MIPI DSI | H070A23 | 1024 × 600 |
+| MIPI DSI | H070A27 | 1080 × 1080 |
 
 ## HMI 功能
 

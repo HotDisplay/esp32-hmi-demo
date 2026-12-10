@@ -1,3 +1,10 @@
+# @file Kconfig.projbuild
+# @brief 选择显示接口以及对应的 RGB / MIPI DSI 屏幕型号。
+#
+# @copyright Copyright (c) 2026 Hot Display Technology Co.,Ltd
+# @author Lee
+# @date 2026-11-27
+
 menu "Display Selection"
 
     choice DISPLAY_IFACE
@@ -67,6 +74,12 @@ menu "Display Selection"
                 
             config BSP_PANEL_MIPI_H050A11
                 bool "H050A11 (5.0 inch / 480x854)"
+
+            config BSP_PANEL_MIPI_H070A23
+                bool "H070A23 (7.0 inch / 1024x600)"
+
+            config BSP_PANEL_MIPI_H070A27
+                bool "H070A27 (7.0 inch / 1080x1080)"
         endchoice
 
     endif

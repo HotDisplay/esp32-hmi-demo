@@ -1,3 +1,11 @@
+/**
+ * @file panel.h
+ * @brief 按配置选择 RGB 或 MIPI DSI 屏参及初始化序列。
+ *
+ * @copyright Copyright (c) 2026 Hot Display Technology Co.,Ltd
+ * @author Lee
+ * @date 2026-11-27
+ */
 #pragma once
 
 #include "sdkconfig.h"
@@ -24,6 +32,10 @@
 #include "panel_h055a05.h"
 #elif CONFIG_BSP_PANEL_MIPI_H050A11
 #include "panel_h050a11.h"
+#elif CONFIG_BSP_PANEL_MIPI_H070A23
+#include "panel_h070a23.h"
+#elif CONFIG_BSP_PANEL_MIPI_H070A27
+#include "panel_h070a27.h"
 #else
 #error "No panel selected! Run: idf.py menuconfig -> Display Selection"
 #endif
