@@ -1,63 +1,58 @@
-# HOTLCD ESP32 HMI
+# HOTLCD ESP32 HMI Demo
 
-HOTLCD HMI 演示工程，支持 ESP32-S3 的 RGB 显示和 ESP32-P4 的 RGB / MIPI DSI 显示。
-可用于测试显示屏、触摸屏及板载外设，也可在现有 LVGL 界面基础上开发应用。
+**ESP32-P4 / ESP32-S3 · ESP-IDF · LVGL · MIPI DSI · RGB LCD**
 
-## 快速开始
+*One framework. Multiple displays. Faster development.*
 
-### 准备环境
+[![ESP32-P4](https://img.shields.io/badge/ESP32-P4-E7352C)](https://www.espressif.com/en/products/socs/esp32-p4)
+[![ESP32-S3](https://img.shields.io/badge/ESP32-S3-E7352C)](https://www.espressif.com/en/products/socs/esp32-s3)
+[![ESP-IDF](https://img.shields.io/badge/ESP--IDF-v6.0-0078D4)](https://github.com/espressif/esp-idf)
+[![LVGL](https://img.shields.io/badge/GUI-LVGL-168A72)](https://github.com/lvgl/lvgl)
+![MIPI DSI](https://img.shields.io/badge/Display-MIPI%20DSI-465D85)
+![RGB LCD](https://img.shields.io/badge/Display-RGB%20LCD-465D85)
+[![GitHub stars](https://img.shields.io/github/stars/HotDisplay/esp32-hmi-demo?style=flat)](https://github.com/HotDisplay/esp32-hmi-demo/stargazers)
 
-- 安装并激活 **ESP-IDF v6.0** 开发环境。
-- 使用带 PSRAM、Flash 容量至少 8 MB 的对应板型，连接匹配的显示屏。
-- 首次编译需要联网下载组件；Flash / PSRAM 的容量、类型和频率应与实际硬件一致。
-- `main/images/` 中有测试图片时，先在 ESP-IDF Python 环境执行 `python -m pip install Pillow`，用于构建 GUI 和原生测试共用的图片分区。
+**English** | [简体中文](README_CN.md)
 
-在工程根目录执行：
+HOTLCD ESP32 HMI Demo is a configurable display evaluation and HMI development project built with ESP-IDF and LVGL. It helps developers bring up RGB and MIPI DSI LCDs, evaluate touchscreen and board peripherals, and use a working graphical application as the starting point for their own embedded HMI products.
 
-```bash
-idf.py set-target esp32p4
-idf.py menuconfig
-idf.py build
-idf.py -p COM3 flash monitor
-```
+| ESP32 platforms | LCD configurations | Touch controllers | Display interfaces |
+| :---: | :---: | :---: | :---: |
+| **2** | **14** | **3** | **2** |
 
-ESP32-S3 板将第一条命令改为 `idf.py set-target esp32s3`。将 `COM3` 替换为实际串口；退出监视器使用 `Ctrl+]`。
-切换目标芯片会重新生成 `sdkconfig`，需要重新确认板型、屏幕和触摸配置。
+[Quick Start](#quick-start) · [Supported Hardware](#supported-hardware) · [HMI Applications](#hmi-applications) · [Development Guide](#development-guide) · [HOTLCD Website](https://cn.display-lcd.com)
 
-### 选择板型、屏幕和触摸
+<!-- Add verified photos of the hardware running the demo and a short demo GIF here when available. -->
 
-在 `idf.py menuconfig` 中设置：
+## Key Features
 
-| 菜单 | 配置内容 |
-|------|----------|
-| `BSP Board Selection → Board Select` | 选择实际板型 |
-| `Display Selection → Display Interface` | 选择 RGB 或 MIPI DSI |
-| `Display Selection → RGB LCD Panel / MIPI DSI LCD Panel` | 选择屏幕型号 |
-| `Touch Selection → Enable Touch Panel` | 有触摸时启用，默认关闭 |
-| `Touch Selection → Touch Controller` | 根据实际芯片选择 GT911、AXS15260D 或 ST7123 (In-cell) |
-| `Display Test Demo → Run native LCD test instead of LVGL` | 关闭时运行 HMI，开启时运行纯色 / 灰阶测试 |
+- **Multi-platform support:** ESP32-S3 with RGB LCD; ESP32-P4 with RGB LCD or MIPI DSI.
+- **Configurable displays:** 14 selectable panel configurations, including landscape, portrait and circular LCDs.
+- **Interactive LVGL HMI:** display testing, touch drawing and board peripheral demonstrations.
+- **Touch support:** GT911, AXS15260D and ST7123 (in-cell).
+- **Display evaluation:** solid colors, grayscale, color bars, checkerboard and optional custom test images; native LCD test mode without LVGL.
+- **Backlight control:** PWM brightness adjustment.
+- **Peripheral demos:** Wi-Fi, Ethernet, SD card and CSI camera, depending on the board.
+- **Flexible configuration:** select the board, display and touch controller independently through `menuconfig`.
 
-显示屏和触摸驱动分别选择。例如 H028A29 可搭配 GT911 或 AXS15260D，切换屏幕型号不会自动切换触摸驱动。
-ST7123 使用板级触摸 I²C 总线（地址 `0x55`，时钟 100 kHz），复位和中断分别接 BSP 的触摸 RST 和 INT。RST 低有效，INT 下降沿触发。
-烧录后可从开机日志的 `Board`、`Panel`、`Screen` 确认配置。
+## Supported Hardware
 
-## 支持的硬件
+### Development boards
 
-### 板型
+| Board | SoC | Display interface | Other peripherals |
+| --- | --- | --- | --- |
+| HTM-H050A29-ESP-A01_V0 | ESP32-S3 | 16-bit RGB | Native Wi-Fi, touch |
+| ESP32P4-DEMO-A02_V0 | ESP32-P4 | 16-bit RGB, MIPI DSI | ESP32-C6 Wi-Fi, Ethernet, SD card, CSI camera, touch |
 
-| 板型 | 主控 | 显示接口 | 其他外设 |
-|------|------|----------|----------|
-| HTM-H050A29-ESP-A01_V0 | ESP32-S3 | RGB 16-bit | 原生 Wi-Fi、触摸 |
-| ESP32P4-DEMO-A02_V0 | ESP32-P4 | RGB 16-bit、MIPI DSI | C6 Wi-Fi、以太网、SD 卡、CSI 摄像头、触摸 |
+Board pin definitions are in [`components/bsp/boards/`](components/bsp/boards/).
 
-引脚定义位于 `components/bsp/boards/`。更换显示屏时应核对 FPC 引脚、电源和所需转接板；菜单中的屏幕选项负责选择驱动参数。
+### LCD panels
 
-### 屏幕型号
-
-| 接口 | 型号 | 分辨率 |
-|------|------|--------|
+| Interface | Model | Resolution |
+| --- | --- | --- |
 | RGB | H021A04 | 540 × 540 |
-| RGB | H034A04（圆屏） | 800 × 800 |
+| RGB | H034A04 (round) | 800 × 800 |
+| RGB | H048A02 | 480 × 1120 |
 | RGB | H050A29 | 800 × 480 |
 | RGB | H070A32 | 800 × 480 |
 | RGB | H070B26 | 1024 × 600 |
@@ -70,53 +65,131 @@ ST7123 使用板级触摸 I²C 总线（地址 `0x55`，时钟 100 kHz），复�
 | MIPI DSI | H070A23 | 1024 × 600 |
 | MIPI DSI | H070A27 | 1080 × 1080 |
 
-## HMI 功能
+> These are selectable software configurations, not a guarantee that every board/panel combination is electrically compatible or hardware-validated. Check the FPC pinout, power requirements and any required adapter before connecting a display. A panel selection configures the driver parameters only.
 
-关闭原生 LCD 测试后，启动进入功能菜单。点击卡片进入页面，点击 `Back` 返回。
+## HMI Applications
 
-| 页面 | 使用说明 |
-|------|----------|
-| Display Test | 自动循环或手动切换纯色、灰阶、彩条、棋盘格和可选图片；支持暂停、继续及 PWM 亮度调节 |
-| Touch | 按住并移动手指画线，显示 X / Y 坐标；`Clear` 清空。保留真实采样轨迹，不做曲线平滑 |
-| Wi-Fi | 查看连接状态、IP 和信号强度，扫描和切换无线网络 |
-| Ethernet | 查看链路状态、IP、网关和掩码；连接网线后通过 DHCP 获取地址 |
-| SD Card | 查看挂载状态、容量和根目录文件列表；需先启用 SD 卡初始化 |
-| CSI Camera | 自动检测摄像头并预览；支持暂停、恢复和重新检测，仅适用于 P4 |
-| System Info | 查看板型、芯片、固件、IDF 版本、分辨率和内存信息 |
-| USB Device | 页面占位，功能尚未实现 |
-| USB Host | 页面占位，功能尚未实现 |
-| About | 查看公司标识、业务简介、官网、邮箱、固件版本和版权信息 |
+With native LCD test mode disabled, the firmware opens the HMI launcher. Select a card to open its page and use `Back` to return.
 
-当前界面使用英文字体，中文 SSID 等内容可能无法完整显示。
+| Application | Description |
+| --- | --- |
+| Display Test | Automatic or manual test patterns and optional images, pause/resume and PWM brightness control |
+| Touch | Draw raw touch traces, inspect X/Y coordinates and clear the canvas |
+| Wi-Fi | Scan networks, connect/disconnect, inspect IP and signal strength |
+| Ethernet | Link status, IP address, gateway and netmask; DHCP |
+| SD Card | Mount status, capacity and root directory listing |
+| CSI Camera | Detect and preview supported cameras, pause/resume/restart (P4 only) |
+| System Info | Board, chip, firmware, ESP-IDF version, resolution and memory information |
+| USB Device | Placeholder; not implemented |
+| USB Host | Placeholder; not implemented |
+| About | HOTLCD branding, product information, website, email, firmware version and copyright |
 
-## 无线网络
+The current UI uses English fonts; non-Latin SSIDs and similar text may not render completely. Peripheral availability depends on the selected board and configuration.
 
-S3 使用内置 Wi-Fi；P4 通过 `esp_wifi_remote 1.5.1` 和 `esp_hosted 2.12.3` 使用板载 C6。
-应用统一调用标准 `esp_wifi_*` API，无需单独启用 Wi-Fi Demo 开关。
+## Quick Start
 
-当前代码在**首次进入 Wi-Fi 页面时**启动无线服务，尝试连接 `components/wifi/wifi_init.c` 中
-`ESP_WIFI_SSID` / `ESP_WIFI_PASS` 定义的默认网络。
+### 1. Prerequisites
 
-切换网络时，先点击 `Disconnect`，再点击 `Scan`，选择网络、输入密码后点击 `Connect`。
-隐藏网络可直接填写 SSID；开放网络的密码留空。支持 2.4 GHz 开放网络及 WPA2 / WPA3 Personal。
-退出页面后保持连接；GUI 输入的网络信息仅在本次运行中使用，重启后恢复代码中的默认网络。
+- Install and activate **ESP-IDF v6.0**.
+- Use a supported board with PSRAM and at least 8 MB flash, and connect a compatible display.
+- Internet access is required to download components for the first build.
+- Configure flash and PSRAM size, type and frequency to match the actual hardware.
+- If a test image is present in `main/images/`, install Pillow in the active ESP-IDF Python environment:
 
-### P4 与 C6 配置
+```bash
+python -m pip install Pillow
+```
 
-C6 需烧录与 P4 配套的 **Hosted 2.12.3 SDIO 固件**。DEMO-A02 默认使用 SDMMC Slot 1、4-bit、20 MHz：
+### 2. Clone, configure, build and flash
 
-| 信号 | P4 引脚（BSP_SD2） | C6 引脚 |
-|------|-------------------|---------|
+```bash
+git clone https://github.com/HotDisplay/esp32-hmi-demo.git
+cd esp32-hmi-demo
+idf.py set-target esp32p4
+idf.py menuconfig
+idf.py build
+idf.py -p COM3 flash monitor
+```
+
+For ESP32-S3 use `idf.py set-target esp32s3` instead. Replace `COM3` with your actual serial port. Exit the monitor with `Ctrl+]`. Changing the target regenerates `sdkconfig`; check the board, panel and touch options again.
+
+### 3. Select board, display and touch controller
+
+In `idf.py menuconfig`:
+
+| Menu | Setting |
+| --- | --- |
+| `BSP Board Selection → Board Select` | Actual board |
+| `Display Selection → Display Interface` | RGB or MIPI DSI |
+| `Display Selection → RGB LCD Panel / MIPI DSI LCD Panel` | LCD model |
+| `Touch Selection → Enable Touch Panel` | Enable when present (disabled by default) |
+| `Touch Selection → Touch Controller` | GT911, AXS15260D or ST7123 (in-cell) |
+| `Display Test Demo → Run native LCD test instead of LVGL` | Enable native test, or leave disabled for HMI |
+
+Display and touch selections are independent. For example, H028A29 may use GT911 or AXS15260D. ST7123 uses the board touch I²C bus (address `0x55`, 100 kHz), the BSP touch RST (active low) and INT (falling edge).
+
+After flashing, verify `Board`, `Panel` and `Screen` in the boot log.
+
+## Display Testing
+
+### LVGL mode
+
+Open `Display Test` and select `Start Test` for automatic cycling or `Manual Test` for manual operation. The UI and performance overlay are hidden during testing. Tap the test image to pause and show controls; tap again to hide the controls while remaining paused.
+
+| Control | Action |
+| --- | --- |
+| `Prev` / `Next` | Select the previous/next pattern, staying paused |
+| `Play` | Resume automatic cycling every second and hide controls |
+| `Hide` | Hide controls without resuming |
+| `Stop` | Return to the test control page |
+| `Brightness` | Adjust PWM brightness (0–100%), retained for the current session |
+
+RGB mode preloads test images into PSRAM on page entry; if insufficient memory is available, it skips the image and logs a message.
+
+### Native LCD mode
+
+Enable `Display Test Demo → Run native LCD test instead of LVGL` to start the LCD test directly without initializing HMI or touch. Both automatic modes use the same sequence with one second per pattern:
+
+**Red → Green → Blue → White → 16-level grayscale → 16-color bars → Black/white checkerboard → Optional image**
+
+Grayscale and color bars are vertical on landscape displays and horizontal on portrait displays. Grayscale ranges from black to white; the color bars include RGB primaries, cyan, magenta, yellow, intermediate colors, black, white and gray. Checkerboard tiles are 32 × 32 pixels and cropped at the edges. Manual controls are available only in GUI mode.
+
+### Custom test image
+
+Place exactly one `test.png`, `test.jpg`, `test.jpeg` or `test.bmp` in [`main/images/`](main/images/). The image is stretched to the selected resolution if necessary; matching the panel resolution is recommended. With no image, the image test is skipped.
+
+```bash
+python -m pip install Pillow
+idf.py build flash
+```
+
+Adding, replacing or removing an image, or changing the LCD model, requires a rebuild and full flash to update the `lcd_image` partition. Flashing only the application binary does not update it.
+
+## Peripheral Configuration
+
+### Wi-Fi
+
+ESP32-S3 uses native Wi-Fi. ESP32-P4 uses the board's ESP32-C6 via `esp_wifi_remote 1.5.1` and `esp_hosted 2.12.3`. Both use standard `esp_wifi_*` APIs without a separate Wi-Fi demo switch.
+
+Wi-Fi starts on the first visit to the Wi-Fi page and attempts to connect to the default network configured via `ESP_WIFI_SSID` and `ESP_WIFI_PASS` in [`components/wifi/wifi_init.c`](components/wifi/wifi_init.c). Do not commit real network credentials to a public repository.
+
+To change networks, select `Disconnect`, `Scan`, a network, enter its password and select `Connect`. Enter the SSID manually for hidden networks; leave the password empty for open networks. The demo supports 2.4 GHz open networks and WPA2/WPA3 Personal. The connection stays active after leaving the page. GUI-entered credentials are session-only; reboot restores the code defaults.
+
+#### ESP32-P4 and ESP32-C6 setup
+
+The C6 requires matching **Hosted 2.12.3 SDIO firmware**. DEMO-A02 defaults to SDMMC Slot 1, 4-bit, 20 MHz.
+
+| Signal | P4 (BSP_SD2) | C6 |
+| --- | --- | --- |
 | CLK | GPIO47 | GPIO19 |
 | CMD | GPIO46 | GPIO18 |
 | D0 / D1 | GPIO48 / GPIO49 | GPIO20 / GPIO21 |
 | D2 / D3 | GPIO50 / GPIO51 | GPIO22 / GPIO23 |
-| 复位 | IO 扩展器 P00 | EN |
+| Reset | I/O expander P00 | EN |
 
-配置入口为 `Component config → ESP-Hosted`，默认值位于 `sdkconfig.defaults.esp32p4`。
-P00 复位由工程附带的组件补丁支持，需保持 Hosted 主机深睡眠功能关闭。
+See `Component config → ESP-Hosted` and [`sdkconfig.defaults.esp32p4`](sdkconfig.defaults.esp32p4). The supplied patch implements reset via P00; keep Hosted host deep sleep disabled.
 
-在已激活的 ESP-IDF 终端中，先完成 P4 工程编译以下载依赖，再从工程根目录生成并烧录 C6 固件：
+Build the P4 project first to download dependencies. Then, from the project root in the active ESP-IDF terminal:
 
 ```powershell
 python tools/build_c6_hosted.py
@@ -125,99 +198,57 @@ idf.py -B out -p COM7 flash
 cd ../..
 ```
 
-将 `COM7` 替换为 C6 的串口，并将 C6 置于下载模式。脚本按 C6 的 4 MB Flash 配置构建。
-使用独立烧录工具时，可将 `build/c6_hosted_2_12_3/out/esp_hosted_2.12.3_esp32c6_sdio_stream.bin` 从地址 `0x0` 烧录。
-已有配套固件时无需重复烧录 C6，回到工程根目录烧录 P4 即可。
+Replace `COM7` with the C6 serial port and put the C6 into download mode. The script builds for 4 MB C6 flash. For a separate flashing tool, flash `build/c6_hosted_2_12_3/out/esp_hosted_2.12.3_esp32c6_sdio_stream.bin` at `0x0`. If matching firmware is already installed, the C6 need not be reflashed; flash the P4 from the project root.
 
-## 摄像头与 SD 卡
+### Ethernet
 
-### CSI 摄像头
+On supported boards, connect the Ethernet cable and inspect link status and DHCP-assigned IP information on the Ethernet page.
 
-P4 支持官方 EV Board 配套的 **SC2336 / OV5647** 摄像头，进入页面后自动检测型号。
-在 `CSI Camera Demo → Enable CSI camera preview` 中启用，需要 PSRAM。
+### CSI camera (ESP32-P4)
 
-DEMO-A02 的摄像头与触摸共用 I2C0：**SDA = GPIO27，SCL = GPIO26**。
-摄像头接到板上的 CSI 接口，供电和差分线按模块定义连接。
+Supports **SC2336 / OV5647** camera modules used with the official EV Board. Enable `CSI Camera Demo → Enable CSI camera preview`; PSRAM is required. DEMO-A02 shares I2C0 between camera and touch (**SDA GPIO27, SCL GPIO26**). Connect power and differential signals according to the camera module pinout.
 
-- `Pause` 冻结预览，`Resume` 恢复。
-- `Restart` 停止当前会话并重新检测摄像头。
-- `Back` 返回主页并释放摄像头资源。
+The page detects the camera automatically. `Pause` freezes preview, `Resume` resumes, `Restart` stops and redetects the camera, and `Back` releases camera resources. Detection or capture errors appear on the page and in `CSI_CAMERA` serial logs.
 
-未检测到摄像头或采集超时时，页面显示错误，串口 `CSI_CAMERA` 日志提供具体信息。
+### SD card
 
-### SD 卡
+DEMO-A02 uses BSP_SD1 / SDMMC Slot 0, separate from C6 Slot 1. Enable SD initialization, insert a FAT-formatted card and reboot. `sdcard_init()` is called by `main/main.c` at startup and mounts `/sdcard`. The SD Card page only queries mount status and files. The current S3 board has no defined SD card pins.
 
-DEMO-A02 使用 BSP_SD1 / SDMMC Slot 0，挂载目录为 `/sdcard`，与 C6 的 Slot 1 分开。
-使用前插入 FAT 格式的 SD 卡。
+## Development Guide
 
-`main/main.c` 在启动时调用 `sdcard_init()` 挂载 SD 卡，SD Card 页面只查询挂载状态和文件。
-插卡后重新启动板子，再进入页面查看；当前 S3 板型未定义 SD 卡引脚，不提供该功能。
+| Path | Purpose |
+| --- | --- |
+| [`main/main.c`](main/main.c) | Application startup and peripheral initialization |
+| [`components/bsp/boards/`](components/bsp/boards/) | Board pin definitions |
+| [`components/panel/panels/`](components/panel/panels/) | LCD resolution, timing and MIPI initialization commands (`rgb/`, `dsi/`) |
+| [`components/display/`](components/display/), [`components/touch/`](components/touch/) | Display and touch drivers |
+| [`components/gui/app/`](components/gui/app/) | Page navigation |
+| [`components/gui/ui/`](components/gui/ui/) | Pages, theme and widgets |
+| [`components/gui/service/`](components/gui/service/) | Wi-Fi, camera, network and storage services |
+| [`components/gui/lv_init.c`](components/gui/lv_init.c) | LVGL display and touch integration |
+| `components/wifi/`, `ethernet/`, `sdcard/` | Peripheral initialization |
+| [`main/CMakeLists.txt`](main/CMakeLists.txt) | Test image generation and partition flashing |
+| [`cmake/patches/`](cmake/patches/) | LVGL, C6 reset and ST7123 compatibility patches |
 
-## 显示屏测试
+To add a panel, create its parameter header under `components/panel/panels/` and update `components/panel/panel.h` and `components/display/Kconfig.projbuild`. Touch selection remains independent.
 
-首页的第一个入口 `Display Test` 使用 LVGL 显示测试画面，与 RGB / MIPI 的现有刷新同步机制共用显示通道。
-进入页面后点击 `Start Test` 自动循环，或点击 `Manual Test` 手动测试；测试期间隐藏界面和性能统计。
-轻点测试画面暂停并显示控制栏，再次轻点可隐藏控制栏并保持暂停：
+To add a page, implement the UI in `components/gui/ui/`, wrap hardware operations in `service/`, and update `app/`, `ui/ui_launcher.c` and `components/gui/CMakeLists.txt`.
 
-- `Prev` / `Next`：切换上一项 / 下一项，保持手动停留。
-- `Play`：隐藏控制栏并恢复每秒自动循环。
-- `Hide`：隐藏控制栏，完整观察当前画面，保持暂停。
-- `Stop`：结束测试并回到控制页。
+The project uses the ESP Component Registry's `esp_lvgl_port`, with dependency versions pinned in `dependencies.lock`. Use `lvgl_port_lock(0)` and `lvgl_port_unlock()` when calling LVGL from other tasks. During builds, Git applies compatibility patches to source copies under `build/`; review `cmake/patches/` when upgrading dependencies.
 
-测试控制页可通过 `Brightness` 滑块实时调节 PWM 背光亮度（0–100%），`Back` 返回首页；调整值保留到本次运行结束。
-About 关于我们位于首页最后一个入口。
-RGB 模式进入测试页时会将图片预加载到 PSRAM，内存不足时跳过图片并打印日志。
+## Troubleshooting & Support
 
-### 原生模式
+- **Build fails:** verify ESP-IDF version, component downloads, Pillow (when an image is present), target and memory settings.
+- **No display:** check boot log board/panel/resolution, interface selection, FPC, supply and adapter compatibility.
+- **No touch:** confirm that touch is enabled and the selected controller matches the actual hardware.
+- **P4 Wi-Fi unavailable:** verify the matching C6 Hosted firmware and SDIO configuration.
 
-也可启用 `Display Test Demo → Run native LCD test instead of LVGL`，从启动直接进入原生测试，不启动 HMI 或触摸。
-GUI 自动模式和原生模式按相同顺序循环，每个画面显示 **1 秒**：
+For technical questions or reproducible bugs, use [GitHub Issues](https://github.com/HotDisplay/esp32-hmi-demo/issues). Include the board, panel, target, ESP-IDF version, configuration, steps to reproduce and relevant serial logs. Remove passwords and other sensitive information before posting.
 
-**红 → 绿 → 蓝 → 白 → 16 级灰阶 → 16 色彩条 → 黑白棋盘格 → 图片（可选）**
+## About HOTLCD
 
-灰阶和彩条在横屏上显示竖条，在竖屏上显示横条。灰阶从黑到白，彩条包含 RGB 基色、青／品红／黄及橙、紫等过渡色，并保留黑白灰。
-棋盘格为 32×32 像素的黑白正方形，边缘不足一格时裁切。手动控制仅用于 GUI，原生模式保持自动循环。
+HOTLCD (深圳市鑫洪泰电子科技有限公司) provides LCD displays and display module solutions. Contact us for product specifications, evaluation hardware and customization inquiries.
 
-图片放在 `main/images/`，命名为 `test.png`、`test.jpg`、`test.jpeg` 或 `test.bmp`，只保留一张。
-建议使用与所选屏幕相同的分辨率，尺寸不同时会拉伸到全屏；未放图片时自动跳过。
-有图片时需在 ESP-IDF 的 Python 环境安装 Pillow：
+[Product Website](https://cn.display-lcd.com) · [GitHub](https://github.com/HotDisplay) · [lcd@hotlcd.com](mailto:lcd@hotlcd.com)
 
-```bash
-python -m pip install Pillow
-idf.py build flash
-```
-
-添加、更换、删除图片或切换屏幕后，需重新编译并完整烧录，以更新 `lcd_image` 图片分区。
-只烧录应用 bin 不会更新图片。关闭该测试选项后恢复 HMI。
-
-## 代码位置与修改入口
-
-| 目录 / 文件 | 用途 |
-|-------------|------|
-| `main/main.c` | 应用启动和外设初始化顺序 |
-| `components/bsp/boards/` | 板型引脚定义 |
-| `components/panel/panels/rgb/`、`dsi/` | 屏幕分辨率、时序及 MIPI 初始化命令 |
-| `components/display/`、`components/touch/` | 显示和触摸驱动 |
-| `components/gui/app/` | 页面导航 |
-| `components/gui/ui/` | 页面、主题和控件 |
-| `components/gui/service/` | Wi-Fi、摄像头、网络、存储等服务 |
-| `components/gui/lv_init.c` | LVGL 显示与触摸接入 |
-| `components/wifi/`、`ethernet/`、`sdcard/` | 外设初始化 |
-| `main/CMakeLists.txt` | 显示测试图片生成和分区烧录 |
-| `cmake/patches/` | LVGL、C6 复位和 ST7123 的兼容补丁 |
-
-新增屏幕时，在 `components/panel/panels/` 添加参数文件，并更新 `components/panel/panel.h`
-和 `components/display/Kconfig.projbuild` 中的选择项。屏幕参数不绑定触摸芯片。
-
-新增页面时，在 `components/gui/ui/` 实现界面，在 `service/` 封装硬件操作，
-并更新 `app/`、`ui/ui_launcher.c` 和 `components/gui/CMakeLists.txt`。
-
-LVGL 使用 Registry 的 `esp_lvgl_port`，依赖版本由 `dependencies.lock` 固定。
-其他任务调用 LVGL API 时使用 `lvgl_port_lock(0)` / `lvgl_port_unlock()`。
-编译时通过 Git 将适用的补丁应用到 `build/` 下的源码副本。升级相关依赖时，请核对 `cmake/patches/` 中的改动。
-
-## 联系方式
-
-深圳市鑫洪泰电子科技有限公司 · HOTLCD
-
-[产品官网](https://cn.display-lcd.com) · [GitHub](https://github.com/HotDisplay) · [lcd@hotlcd.com](mailto:lcd@hotlcd.com)
+No repository-wide license file was present when this documentation was prepared. Public source access does not itself grant a general redistribution or commercial-use license; contact HOTLCD for applicable terms.
