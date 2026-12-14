@@ -43,6 +43,9 @@ menu "Display Selection"
             config BSP_PANEL_RGB_H050A29
                 bool "H050A29 (5.0 inch / 800x480)"
 
+            config BSP_PANEL_RGB_H070A32
+                bool "H070A32 (7.0 inch / 800x480)"
+
             config BSP_PANEL_RGB_H070B26
                 bool "H070B26 (7.0 inch / 1024x600)"
         endchoice

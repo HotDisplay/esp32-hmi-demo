@@ -17,6 +17,8 @@
 #include "panel_h048a02.h"
 #elif CONFIG_BSP_PANEL_RGB_H050A29
 #include "panel_h050a29.h"
+#elif CONFIG_BSP_PANEL_RGB_H070A32
+#include "panel_h070a32.h"
 #elif CONFIG_BSP_PANEL_RGB_H070B26
 #include "panel_h070b26.h"
 
