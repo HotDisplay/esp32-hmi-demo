@@ -12,20 +12,34 @@
 
 #include "lvgl.h"
 
-/* ===== 全局配色（深色工业风，主色沿用 HMI 设计规范 #1F6FEB） =====
- * UI 设计师统一从这里取色，不要在页面文件里写死颜色。 */
-#define UI_COLOR_BG          lv_color_hex(0x0D1117)   /* 页面背景 */
-#define UI_COLOR_CARD        lv_color_hex(0x1B222C)   /* 卡片 / 面板底色 */
-#define UI_COLOR_PRIMARY     lv_color_hex(0x1F6FEB)   /* 主色 / 标题栏 */
-#define UI_COLOR_TEXT        lv_color_hex(0xE6EDF3)   /* 主文字 */
-#define UI_COLOR_TEXT_MUTED  lv_color_hex(0x8B949E)   /* 次要文字 */
-#define UI_COLOR_BORDER      lv_color_hex(0x2B3747)   /* 首页卡片边框 */
+/* 首页与功能页共用的浅色配色。 */
+#define UI_COLOR_BG          lv_color_hex(0xF6F9FC)   /* 页面背景 */
+#define UI_COLOR_CARD        lv_color_hex(0xFFFFFF)   /* 卡片与面板 */
+#define UI_COLOR_PRIMARY     lv_color_hex(0x076686)   /* 主操作按钮与链接文字 */
+#define UI_COLOR_TEXT        lv_color_hex(0x132C3D)   /* 主文字 */
+#define UI_COLOR_TEXT_MUTED  lv_color_hex(0x526B7B)   /* 次要文字 */
+#define UI_COLOR_BORDER      lv_color_hex(0xD6E3EC)   /* 卡片边框和分隔线 */
+#define UI_COLOR_SECONDARY   lv_color_hex(0xEDF5FA)   /* 次要按钮底色 */
+#define UI_COLOR_TOUCH_BG    lv_color_hex(0xF4FAF6)   /* 浅绿触摸画布 */
+#define UI_COLOR_TOUCH_INK   lv_color_hex(0x28654E)   /* 深绿触摸轨迹 */
 #define UI_COLOR_ACCENT      lv_color_hex(0x1FC2F4)   /* 公司标识青蓝色 */
 #define UI_COLOR_BRAND_GREEN lv_color_hex(0xA3D416)   /* 公司标识黄绿色 */
 #define UI_COLOR_BRAND_PAPER lv_color_hex(0xFFFFFF)   /* 品牌栏背景 */
 #define UI_COLOR_BRAND_INK   lv_color_hex(0x263442)   /* 品牌栏文字 */
-#define UI_COLOR_HOME_BG     lv_color_hex(0x0C1624)   /* 首页深蓝灰背景 */
-#define UI_COLOR_HOME_CARD   lv_color_hex(0x17283B)   /* 首页功能卡片 */
+
+/* 浅色首页配色。 */
+#define UI_COLOR_HOME_BG            UI_COLOR_BG
+#define UI_COLOR_HOME_CARD          UI_COLOR_CARD
+#define UI_COLOR_HOME_TEXT          UI_COLOR_TEXT
+#define UI_COLOR_HOME_MUTED         UI_COLOR_TEXT_MUTED
+#define UI_COLOR_HOME_LINE          UI_COLOR_BORDER
+#define UI_COLOR_HOME_TEST          lv_color_hex(0xF3FAFD)
+#define UI_COLOR_HOME_TEST_BORDER   lv_color_hex(0xB7D8E7)
+#define UI_COLOR_HOME_TEST_ACCENT   UI_COLOR_PRIMARY
+#define UI_COLOR_HOME_TOUCH         UI_COLOR_TOUCH_BG
+#define UI_COLOR_HOME_TOUCH_BORDER  lv_color_hex(0xC5DFD5)
+#define UI_COLOR_HOME_TOUCH_ACCENT  UI_COLOR_TOUCH_INK
+#define UI_COLOR_HOME_TOOLS_ACCENT  lv_color_hex(0x416984)
 
 /* 正文字体保持 14 号，首页标题按配置选择较大的字号。 */
 #define UI_FONT_NORMAL       (&lv_font_montserrat_14)
@@ -46,7 +60,7 @@
 extern "C" {
 #endif
 
-/* 全局主题初始化。骨架阶段仅占位，后续可在此集中注册共享样式。 */
+/** @brief 为默认显示器配置浅色 LVGL 主题。 */
 void ui_theme_init(void);
 
 #ifdef __cplusplus

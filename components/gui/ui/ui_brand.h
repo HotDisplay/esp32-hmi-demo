@@ -13,7 +13,12 @@
 extern "C" {
 #endif
 
-/** @brief 创建 128x37 标识，保留图标原色并使用浅色字标。 */
+/**
+ * @brief 创建适用于浅色背景的透明 HOTHMI 标识。
+ *
+ * @param[in] parent 标识的父对象。
+ * @return 创建的标识图像。
+ */
 lv_obj_t *ui_brand_create_logo(lv_obj_t *parent);
 
 #ifdef __cplusplus

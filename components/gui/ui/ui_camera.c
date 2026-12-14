@@ -1,3 +1,11 @@
+/**
+ * @file ui_camera.c
+ * @brief 显示 CSI 摄像头预览、状态和操作按钮。
+ *
+ * @copyright Copyright (c) 2026 Hot Display Technology Co.,Ltd
+ * @author Lee
+ * @date 2026-12-10
+ */
 #include "ui_camera.h"
 #include "ui_common.h"
 #include "ui_theme.h"
@@ -149,24 +157,21 @@ lv_obj_t *ui_camera_create(lv_event_cb_t back_cb)
     lv_obj_remove_style_all(viewport);
     lv_obj_set_pos(viewport, 16, 100);
     lv_obj_set_size(viewport, width, height);
-    lv_obj_set_style_bg_color(viewport, UI_COLOR_CARD, 0);
-    lv_obj_set_style_bg_opa(viewport, LV_OPA_COVER, 0);
+    ui_common_style_panel(viewport);
     lv_obj_clear_flag(viewport, LV_OBJ_FLAG_SCROLLABLE);
     ui->preview = lv_image_create(viewport);
 
-    ui->pause = lv_button_create(scr);
+    ui->pause = ui_common_create_button(scr, true);
     lv_obj_set_size(ui->pause, 100, 36);
     lv_obj_align(ui->pause, LV_ALIGN_BOTTOM_MID, -58, -10);
-    lv_obj_set_style_bg_color(ui->pause, UI_COLOR_PRIMARY, 0);
     ui->pause_label = lv_label_create(ui->pause);
     lv_label_set_text(ui->pause_label, "Pause");
     lv_obj_center(ui->pause_label);
     lv_obj_add_event_cb(ui->pause, pause_cb, LV_EVENT_CLICKED, ui);
 
-    ui->restart = lv_button_create(scr);
+    ui->restart = ui_common_create_button(scr, false);
     lv_obj_set_size(ui->restart, 100, 36);
     lv_obj_align(ui->restart, LV_ALIGN_BOTTOM_MID, 58, -10);
-    lv_obj_set_style_bg_color(ui->restart, UI_COLOR_CARD, 0);
     lv_obj_t *label = lv_label_create(ui->restart);
     lv_label_set_text(label, "Restart");
     lv_obj_center(label);

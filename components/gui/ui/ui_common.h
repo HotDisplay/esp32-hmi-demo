@@ -1,6 +1,6 @@
 /**
  * @file ui_common.h
- * @brief 功能页的公共导航栏、内容区域和提示控件接口。
+ * @brief 功能页的共用导航栏、卡片、按钮和内容区域。
  *
  * @copyright Copyright (c) 2026 Hot Display Technology Co.,Ltd
  * @author Lee
@@ -25,7 +25,34 @@ lv_obj_t *ui_common_create_screen(const char *title, lv_event_cb_t back_cb);
  */
 lv_obj_t *ui_common_create_page(const char *title, lv_event_cb_t back_cb, lv_obj_t **content);
 
-/* 在 screen 中央放一条占位文字（功能尚未接入时使用）。 */
+/** @brief 为已有容器应用浅色卡片样式，保留其布局配置。 */
+void ui_common_style_panel(lv_obj_t *panel);
+
+/** @brief 创建随内容增高的透明 Flex 容器。 */
+lv_obj_t *ui_common_create_flow(lv_obj_t *parent, lv_flex_flow_t flow, int32_t gap);
+
+/** @brief 添加信息卡片使用的浅色图标。 */
+lv_obj_t *ui_common_add_card_icon(lv_obj_t *parent, const char *symbol);
+
+/** @brief 创建包含图标和标题、内容纵向排列的信息卡片。 */
+lv_obj_t *ui_common_create_info_card(lv_obj_t *parent, const char *symbol, const char *title);
+
+/**
+ * @brief 创建带主操作或次要操作样式的按钮。
+ *
+ * @param[in] parent 按钮的父对象。
+ * @param[in] primary true 使用青蓝填充，false 使用浅底描边。
+ */
+lv_obj_t *ui_common_create_button(lv_obj_t *parent, bool primary);
+
+/**
+ * @brief 添加可自动换行的文字卡片。
+ *
+ * @return 卡片内的标签，调用方可更新状态文字。
+ */
+lv_obj_t *ui_common_add_text_card(lv_obj_t *parent, const char *text);
+
+/** @brief 在页面中央显示说明或错误提示卡片。 */
 void ui_common_add_placeholder(lv_obj_t *scr, const char *text);
 
 #ifdef __cplusplus

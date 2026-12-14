@@ -253,12 +253,12 @@ static void hide_cb(lv_event_t *e)
     lv_obj_add_flag(ui->controls, LV_OBJ_FLAG_HIDDEN);
 }
 
-static void control_button(lv_obj_t *parent, const char *text, lv_event_cb_t cb, display_test_ui_t *ui)
+static void control_button(lv_obj_t *parent, const char *text, bool primary,
+                           lv_event_cb_t cb, display_test_ui_t *ui)
 {
-    lv_obj_t *button = lv_button_create(parent);
+    lv_obj_t *button = ui_common_create_button(parent, primary);
     lv_obj_set_size(button, 0, 42);
     lv_obj_set_flex_grow(button, 1);
-    lv_obj_set_style_bg_color(button, UI_COLOR_PRIMARY, 0);
     lv_obj_t *label = lv_label_create(button);
     lv_label_set_text(label, text);
     lv_obj_center(label);
@@ -298,25 +298,20 @@ lv_obj_t *ui_display_test_create(lv_event_cb_t back_cb)
     }
     lv_timer_pause(ui->timer);
     prepare_image(ui);
-    lv_obj_t *instructions = lv_label_create(body);
-    lv_obj_set_width(instructions, LV_PCT(100));
-    lv_obj_set_style_text_color(instructions, UI_COLOR_TEXT, 0);
-    lv_label_set_text(instructions,
-        "Red > Green > Blue > White > Grayscale > Color bars > Checkerboard > Image\n\n"
-        "Auto: 1 second per screen, repeat continuously.\n"
-        "Manual: switch and hold each pattern.\n"
-        "Landscape: vertical bands. Portrait: horizontal bands.\n\n"
-        "Tap the test picture to pause and show/hide controls.\n"
-        "Play resumes auto; Stop returns to this page.");
-    lv_obj_t *status = lv_label_create(body);
-    lv_obj_set_width(status, LV_PCT(100));
-    lv_obj_set_style_text_color(status, UI_COLOR_TEXT_MUTED, 0);
-    lv_label_set_text(status, ui->image.data ? "Image: ready" : "Image: unavailable (skipped)");
+
+    lv_obj_t *actions = lv_obj_create(body);
+    lv_obj_remove_style_all(actions);
+    lv_obj_set_size(actions, LV_PCT(100), 42);
+    lv_obj_set_style_max_width(actions, 340, 0);
+    lv_obj_set_flex_flow(actions, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(actions, 10, 0);
+    lv_obj_clear_flag(actions, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    control_button(actions, "Start Test", true, start_cb, ui);
+    control_button(actions, "Manual Test", false, manual_cb, ui);
 
     lv_obj_t *brightness = lv_obj_create(body);
     lv_obj_set_size(brightness, LV_PCT(100), LV_SIZE_CONTENT);
-    lv_obj_set_style_bg_color(brightness, UI_COLOR_CARD, 0);
-    lv_obj_set_style_border_color(brightness, UI_COLOR_BORDER, 0);
+    ui_common_style_panel(brightness);
     lv_obj_set_style_pad_all(brightness, 16, 0);
     lv_obj_set_style_pad_row(brightness, 16, 0);
     lv_obj_set_flex_flow(brightness, LV_FLEX_FLOW_COLUMN);
@@ -329,24 +324,22 @@ lv_obj_t *ui_display_test_create(lv_event_cb_t back_cb)
     lv_obj_set_size(slider, LV_PCT(100), 10);
     lv_slider_set_range(slider, 0, 100);
     lv_slider_set_value(slider, current_brightness, LV_ANIM_OFF);
+    lv_obj_set_style_bg_color(slider, UI_COLOR_BORDER, LV_PART_MAIN);
     lv_obj_set_style_bg_color(slider, UI_COLOR_PRIMARY, LV_PART_INDICATOR);
-    lv_obj_set_style_bg_color(slider, UI_COLOR_ACCENT, LV_PART_KNOB);
+    lv_obj_set_style_bg_color(slider, UI_COLOR_PRIMARY, LV_PART_KNOB);
     lv_obj_add_event_cb(slider, brightness_cb, LV_EVENT_VALUE_CHANGED, ui);
 
-    lv_obj_t *start = lv_button_create(body);
-    lv_obj_set_size(start, 160, 48);
-    lv_obj_set_style_bg_color(start, UI_COLOR_PRIMARY, 0);
-    lv_obj_t *label = lv_label_create(start);
-    lv_label_set_text(label, "Start Test");
-    lv_obj_center(label);
-    lv_obj_add_event_cb(start, start_cb, LV_EVENT_CLICKED, ui);
-    lv_obj_t *manual = lv_button_create(body);
-    lv_obj_set_size(manual, 160, 48);
-    lv_obj_set_style_bg_color(manual, UI_COLOR_PRIMARY, 0);
-    label = lv_label_create(manual);
-    lv_label_set_text(label, "Manual Test");
-    lv_obj_center(label);
-    lv_obj_add_event_cb(manual, manual_cb, LV_EVENT_CLICKED, ui);
+    lv_obj_t *status = lv_label_create(body);
+    lv_obj_set_width(status, LV_PCT(100));
+    lv_obj_set_style_text_color(status, UI_COLOR_TEXT_MUTED, 0);
+    lv_label_set_text(status, ui->image.data ? "Image: ready" : "Image: unavailable (skipped)");
+    ui_common_add_text_card(body,
+        "Red > Green > Blue > White > Grayscale > Color bars > Checkerboard > Image\n\n"
+        "Auto: 1 second per screen, repeat continuously.\n"
+        "Manual: switch and hold each pattern.\n"
+        "Landscape: vertical bands. Portrait: horizontal bands.\n\n"
+        "Tap the test picture to pause and show/hide controls.\n"
+        "Play resumes auto; Stop returns to this page.");
 
     lv_display_t *display = lv_obj_get_display(scr);
     ui->view = lv_obj_create(scr);
@@ -370,7 +363,7 @@ lv_obj_t *ui_display_test_create(lv_event_cb_t back_cb)
     lv_obj_set_width(ui->controls, LV_PCT(94));
     lv_obj_set_style_max_width(ui->controls, 600, 0);
     lv_obj_set_height(ui->controls, LV_SIZE_CONTENT);
-    lv_obj_set_style_bg_color(ui->controls, UI_COLOR_CARD, 0);
+    ui_common_style_panel(ui->controls);
     lv_obj_set_style_bg_opa(ui->controls, LV_OPA_90, 0);
     lv_obj_set_style_pad_all(ui->controls, 12, 0);
     lv_obj_set_style_pad_row(ui->controls, 8, 0);
@@ -393,11 +386,11 @@ lv_obj_t *ui_display_test_create(lv_event_cb_t back_cb)
     lv_obj_set_flex_flow(buttons, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(buttons, 6, 0);
     lv_obj_clear_flag(buttons, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
-    control_button(buttons, "Prev", previous_cb, ui);
-    control_button(buttons, "Play", play_cb, ui);
-    control_button(buttons, "Next", next_manual_cb, ui);
-    control_button(buttons, "Hide", hide_cb, ui);
-    control_button(buttons, "Stop", stop_cb, ui);
+    control_button(buttons, "Prev", false, previous_cb, ui);
+    control_button(buttons, "Play", true, play_cb, ui);
+    control_button(buttons, "Next", false, next_manual_cb, ui);
+    control_button(buttons, "Hide", false, hide_cb, ui);
+    control_button(buttons, "Stop", false, stop_cb, ui);
     lv_obj_add_event_cb(scr, delete_cb, LV_EVENT_DELETE, ui);
     return scr;
 }

@@ -1,3 +1,11 @@
+/**
+ * @file ui_wifi.c
+ * @brief 显示 Wi-Fi 状态、扫描结果、连接表单和输入键盘。
+ *
+ * @copyright Copyright (c) 2026 Hot Display Technology Co.,Ltd
+ * @author Lee
+ * @date 2026-12-10
+ */
 #include "ui_wifi.h"
 #include "ui_common.h"
 #include "ui_theme.h"
@@ -148,15 +156,21 @@ static void refresh_cb(lv_timer_t *timer)
     /* Keep manually entered SSID and password when a scan completes. */
 }
 
-static lv_obj_t *add_button(wifi_ui_t *ui, lv_obj_t *parent, const char *text)
+static void style_field(lv_obj_t *field)
 {
-    lv_obj_t *button = lv_button_create(parent);
+    lv_obj_set_style_bg_color(field, UI_COLOR_BG, 0);
+    lv_obj_set_style_border_color(field, UI_COLOR_BORDER, 0);
+    lv_obj_set_style_border_color(field, UI_COLOR_PRIMARY, LV_STATE_FOCUSED);
+    lv_obj_set_style_text_color(field, UI_COLOR_TEXT, 0);
+    lv_obj_set_style_radius(field, 8, 0);
+}
+
+static lv_obj_t *add_button(wifi_ui_t *ui, lv_obj_t *parent, const char *text, bool primary)
+{
+    lv_obj_t *button = ui_common_create_button(parent, primary);
     lv_obj_set_width(button, 1);
     lv_obj_set_height(button, 38);
     lv_obj_set_flex_grow(button, 1);
-    lv_obj_set_style_bg_color(button, UI_COLOR_PRIMARY, 0);
-    lv_obj_set_style_bg_color(button, UI_COLOR_CARD, LV_STATE_DISABLED);
-    lv_obj_set_style_text_color(button, UI_COLOR_TEXT_MUTED, LV_STATE_DISABLED);
     lv_obj_t *label = lv_label_create(button);
     lv_label_set_text(label, text);
     lv_obj_center(label);
@@ -193,7 +207,8 @@ lv_obj_t *ui_wifi_create(lv_event_cb_t back_cb)
     lv_obj_set_pos(ui->body, 12, 56);
     lv_obj_set_size(ui->body, lv_pct(100), ui->body_height);
     lv_obj_set_width(ui->body, lv_display_get_horizontal_resolution(lv_obj_get_display(scr)) - 24);
-    lv_obj_set_style_bg_color(ui->body, UI_COLOR_CARD, 0);
+    ui_common_style_panel(ui->body);
+    lv_obj_set_style_pad_all(ui->body, 16, 0);
     lv_obj_set_flex_flow(ui->body, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(ui->body, 10, 0);
 
@@ -202,6 +217,7 @@ lv_obj_t *ui_wifi_create(lv_event_cb_t back_cb)
     lv_obj_set_style_text_color(ui->status, UI_COLOR_TEXT, 0);
     ui->networks = lv_dropdown_create(ui->body);
     lv_obj_set_width(ui->networks, lv_pct(100));
+    style_field(ui->networks);
     lv_dropdown_set_options(ui->networks, "Tap Scan to find networks");
     lv_obj_add_state(ui->networks, LV_STATE_DISABLED);
     lv_obj_add_event_cb(ui->networks, select_cb, LV_EVENT_VALUE_CHANGED, ui);
@@ -211,6 +227,8 @@ lv_obj_t *ui_wifi_create(lv_event_cb_t back_cb)
     lv_textarea_set_max_length(ui->ssid, 32);
     lv_textarea_set_placeholder_text(ui->ssid, "SSID (select above or enter manually)");
     lv_obj_set_width(ui->ssid, lv_pct(100));
+    style_field(ui->ssid);
+    lv_obj_set_style_text_color(ui->ssid, UI_COLOR_TEXT_MUTED, LV_PART_TEXTAREA_PLACEHOLDER);
     lv_obj_add_event_cb(ui->ssid, input_cb, LV_EVENT_FOCUSED, ui);
     lv_obj_add_event_cb(ui->ssid, input_cb, LV_EVENT_CLICKED, ui);
     ui->password = lv_textarea_create(ui->body);
@@ -219,6 +237,8 @@ lv_obj_t *ui_wifi_create(lv_event_cb_t back_cb)
     lv_textarea_set_password_mode(ui->password, true);
     lv_textarea_set_placeholder_text(ui->password, "Password (empty for open Wi-Fi)");
     lv_obj_set_width(ui->password, lv_pct(100));
+    style_field(ui->password);
+    lv_obj_set_style_text_color(ui->password, UI_COLOR_TEXT_MUTED, LV_PART_TEXTAREA_PLACEHOLDER);
     lv_obj_add_event_cb(ui->password, input_cb, LV_EVENT_FOCUSED, ui);
     lv_obj_add_event_cb(ui->password, input_cb, LV_EVENT_CLICKED, ui);
 
@@ -227,16 +247,18 @@ lv_obj_t *ui_wifi_create(lv_event_cb_t back_cb)
     lv_obj_set_size(actions, lv_pct(100), 38);
     lv_obj_set_flex_flow(actions, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(actions, 8, 0);
-    ui->scan = add_button(ui, actions, "Scan");
-    ui->connect = add_button(ui, actions, "Connect");
-    ui->disconnect = add_button(ui, actions, "Disconnect");
+    ui->scan = add_button(ui, actions, "Scan", false);
+    ui->connect = add_button(ui, actions, "Connect", true);
+    ui->disconnect = add_button(ui, actions, "Disconnect", false);
     ui->notice = lv_label_create(ui->body);
+    lv_label_set_text(ui->notice, "");
     lv_obj_set_width(ui->notice, lv_pct(100));
     lv_obj_set_style_text_color(ui->notice, UI_COLOR_TEXT_MUTED, 0);
 
     ui->keyboard = lv_keyboard_create(scr);
     lv_obj_set_size(ui->keyboard, lv_pct(100), height * 2 / 5);
     lv_obj_align(ui->keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_set_style_bg_color(ui->keyboard, UI_COLOR_BG, 0);
     lv_obj_add_flag(ui->keyboard, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_event_cb(ui->keyboard, keyboard_cb, LV_EVENT_ALL, ui);
     ui->timer = lv_timer_create(refresh_cb, 500, ui);

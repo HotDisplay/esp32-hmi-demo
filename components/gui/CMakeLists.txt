@@ -1,5 +1,5 @@
 # @file CMakeLists.txt
-# @brief 注册 HMI 界面、服务及首页品牌图片资源。
+# @brief 注册 HMI 界面、服务及图片资源。
 #
 # @copyright Copyright (c) 2026 Hot Display Technology Co.,Ltd
 # @author Lee
@@ -17,9 +17,11 @@ idf_component_register(
          "ui/ui_theme.c"
          "ui/ui_common.c"
          "ui/ui_launcher.c"
+         "ui/ui_launcher_art.c"
          "ui/ui_brand.c"
          "ui/ui_display_test.c"
          "ui/ui_about.c"
+         "assets/ui_about_website_qr.c"
          "assets/ui_logo_wide.c"
          "assets/ui_logo_compact.c"
          "ui/ui_touch.c"
@@ -51,7 +53,7 @@ idf_component_register(
              freertos
              wifi
              lvgl
-    PRIV_REQUIRES esp_timer esp_app_format ${camera_requires}
+    PRIV_REQUIRES esp_timer esp_app_format spi_flash ${camera_requires}
 )
 
 idf_component_optional_requires(PRIVATE esp_video esp_cam_sensor)

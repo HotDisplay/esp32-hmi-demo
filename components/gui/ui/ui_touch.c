@@ -1,3 +1,11 @@
+/**
+ * @file ui_touch.c
+ * @brief 用浅色画布显示原始触摸采样轨迹和坐标。
+ *
+ * @copyright Copyright (c) 2026 Hot Display Technology Co.,Ltd
+ * @author Lee
+ * @date 2026-12-10
+ */
 #include "ui_touch.h"
 #include "ui_common.h"
 #include "ui_theme.h"
@@ -22,7 +30,7 @@ static void draw_point(touch_ui_t *ui, const lv_point_t *point)
     if (ui->drawing) {
         lv_draw_line_dsc_t line;
         lv_draw_line_dsc_init(&line);
-        line.color = UI_COLOR_PRIMARY;
+        line.color = UI_COLOR_TOUCH_INK;
         line.width = 4;
         line.round_start = 1;
         line.round_end = 1;
@@ -34,7 +42,7 @@ static void draw_point(touch_ui_t *ui, const lv_point_t *point)
     } else {
         lv_draw_rect_dsc_t dot;
         lv_draw_rect_dsc_init(&dot);
-        dot.bg_color = UI_COLOR_PRIMARY;
+        dot.bg_color = UI_COLOR_TOUCH_INK;
         dot.radius = LV_RADIUS_CIRCLE;
         lv_area_t area = { point->x - 2, point->y - 2, point->x + 1, point->y + 1 };
         lv_draw_rect(&layer, &dot, &area);
@@ -102,7 +110,7 @@ static void clear_cb(lv_event_t *e)
 {
     touch_ui_t *ui = lv_event_get_user_data(e);
     ui->drawing = false;
-    lv_canvas_fill_bg(ui->canvas, UI_COLOR_CARD, LV_OPA_COVER);
+    lv_canvas_fill_bg(ui->canvas, UI_COLOR_TOUCH_BG, LV_OPA_COVER);
     lv_label_set_text(ui->position, "Draw with one finger");
 }
 
@@ -137,20 +145,21 @@ lv_obj_t *ui_touch_create(lv_event_cb_t back_cb)
     lv_canvas_set_buffer(ui->canvas, lv_draw_buf_align(ui->pixels, LV_COLOR_FORMAT_RGB565),
                          width, height, LV_COLOR_FORMAT_RGB565);
     lv_obj_set_pos(ui->canvas, 16, 112);
+    lv_obj_set_style_outline_width(ui->canvas, 1, 0);
+    lv_obj_set_style_outline_color(ui->canvas, UI_COLOR_HOME_TOUCH_BORDER, 0);
     lv_obj_add_flag(ui->canvas, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_PRESS_LOCK);
     lv_obj_clear_flag(ui->canvas, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_event_cb(ui->canvas, canvas_cb, LV_EVENT_ALL, ui);
-    lv_canvas_fill_bg(ui->canvas, UI_COLOR_CARD, LV_OPA_COVER);
+    lv_canvas_fill_bg(ui->canvas, UI_COLOR_TOUCH_BG, LV_OPA_COVER);
 
     ui->position = lv_label_create(scr);
     lv_obj_set_pos(ui->position, 16, 72);
     lv_obj_set_style_text_color(ui->position, UI_COLOR_TEXT, 0);
     lv_label_set_text(ui->position, "Draw with one finger");
 
-    lv_obj_t *clear = lv_button_create(scr);
+    lv_obj_t *clear = ui_common_create_button(scr, false);
     lv_obj_set_size(clear, 84, 36);
     lv_obj_align(clear, LV_ALIGN_TOP_RIGHT, -16, 64);
-    lv_obj_set_style_bg_color(clear, UI_COLOR_PRIMARY, 0);
     lv_obj_t *label = lv_label_create(clear);
     lv_label_set_text(label, "Clear");
     lv_obj_center(label);
