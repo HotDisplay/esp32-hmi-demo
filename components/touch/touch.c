@@ -31,11 +31,6 @@
 
 static const char *TAG = "TOUCH";
 
-#if defined(CONFIG_DISPLAY_USE_TOUCHPAD) && \
-    (defined(CONFIG_BSP_TOUCH_GT911) || defined(CONFIG_BSP_TOUCH_AXS15260D) || defined(CONFIG_BSP_TOUCH_ST7123))
-static esp_lcd_touch_handle_t s_touch_handle = NULL;
-#endif
-
 /* ===== Per-chip reset sequences =====================================
  * Each controller latches its I2C address differently, so the sequences are
  * kept completely separate: editing one can never affect the other.
@@ -58,18 +53,22 @@ static esp_err_t touch_reset_gt911(void)
      * board-verified sequence. They were tuned on real hardware — do NOT
      * shorten them to "textbook" values, the latch window is what keeps
      * GT911 from coming up on the wrong I2C address. */
-    ESP_RETURN_ON_ERROR(bsp_touch_set_int(0), TAG, "gt911: int low");
+    esp_err_t ret;
+    ESP_GOTO_ON_ERROR(bsp_touch_set_int(0), restore_int, TAG, "gt911: int low");
 
-    ESP_RETURN_ON_ERROR(bsp_touch_set_reset(1), TAG, "gt911: assert rst");
+    ESP_GOTO_ON_ERROR(bsp_touch_set_reset(1), restore_int, TAG, "gt911: assert rst");
     vTaskDelay(pdMS_TO_TICKS(10));
-    ESP_RETURN_ON_ERROR(bsp_touch_set_reset(0), TAG, "gt911: release rst");
+    ESP_GOTO_ON_ERROR(bsp_touch_set_reset(0), restore_int, TAG, "gt911: release rst");
 
     /* Address is latched while INT is held low: do not touch INT in here. */
     vTaskDelay(pdMS_TO_TICKS(200));
 
     /* hand INT back to input so the driver can use it as an IRQ line */
-    ESP_RETURN_ON_ERROR(bsp_touch_release_int(), TAG, "gt911: release int");
-    return ESP_OK;
+    return bsp_touch_release_int();
+
+restore_int:
+    ESP_ERROR_CHECK_WITHOUT_ABORT(bsp_touch_release_int());
+    return ret;
 }
 #endif /* CONFIG_BSP_TOUCH_GT911 */
 
@@ -121,10 +120,10 @@ static esp_err_t touch_reset_st7123(i2c_master_bus_handle_t bus, uint16_t addres
         ESP_LOGI(TAG, "ST7123 0x%02X after TP_RST +%lu ms: %s",
                  (unsigned)address, elapsed_ms, esp_err_to_name(probe_err));
         if (probe_err == ESP_OK) {
-            break;
+            return ESP_OK;
         }
     }
-    return ESP_OK;
+    return probe_err;
 }
 #endif /* CONFIG_BSP_TOUCH_ST7123 */
 
@@ -132,9 +131,8 @@ static esp_err_t touch_reset_st7123(i2c_master_bus_handle_t bus, uint16_t addres
 
 esp_err_t touch_init(esp_lcd_touch_handle_t *out_touch)
 {
-    if (out_touch != NULL) {
-        *out_touch = NULL;
-    }
+    ESP_RETURN_ON_FALSE(out_touch != NULL, ESP_ERR_INVALID_ARG, TAG, "missing output handle");
+    *out_touch = NULL;
 
 #if !defined(CONFIG_DISPLAY_USE_TOUCHPAD)
     ESP_LOGI(TAG, "Touchpad disabled by menuconfig");
@@ -142,11 +140,13 @@ esp_err_t touch_init(esp_lcd_touch_handle_t *out_touch)
 
 #elif !defined(CONFIG_BSP_TOUCH_GT911) && !defined(CONFIG_BSP_TOUCH_AXS15260D) && !defined(CONFIG_BSP_TOUCH_ST7123)
     ESP_LOGW(TAG, "No touch driver selected");
-    return ESP_OK;
+    return ESP_ERR_NOT_SUPPORTED;
 
 #else
     i2c_master_bus_handle_t i2c_bus = NULL;
     esp_lcd_panel_io_handle_t io_handle = NULL;
+    esp_lcd_touch_handle_t touch = NULL;
+    esp_err_t ret;
 
     i2c_master_bus_config_t i2c_cfg = {
         .clk_source = I2C_CLK_SRC_DEFAULT,
@@ -178,7 +178,12 @@ esp_err_t touch_init(esp_lcd_touch_handle_t *out_touch)
     esp_lcd_touch_config_t touch_cfg = {
         .x_max = BSP_TOUCH_X_MAX,
         .y_max = BSP_TOUCH_Y_MAX,
+        .rst_gpio_num = GPIO_NUM_NC,
+#if defined(BSP_CTP_INT) && BSP_CTP_INT >= 0
         .int_gpio_num = BSP_CTP_INT,
+#else
+        .int_gpio_num = GPIO_NUM_NC,
+#endif
         .levels = {
             .reset = 0,
             .interrupt = 0,
@@ -203,44 +208,45 @@ esp_err_t touch_init(esp_lcd_touch_handle_t *out_touch)
     esp_err_t rst_err = touch_reset_st7123(i2c_bus, io_cfg.dev_addr);
 #endif
 
-    if (rst_err == ESP_OK) {
-        /* The BSP has completed reset, including on boards with an expander. */
-        touch_cfg.rst_gpio_num = GPIO_NUM_NC;
-#if defined(CONFIG_BSP_TOUCH_ST7123)
-    } else {
-        return ESP_OK;
-#elif defined(BSP_CTP_RST)
-    } else {
-        /* No usable reset pin on this board: let the driver drive it directly */
-        ESP_LOGW(TAG, "board reset unavailable (%s), driver drives BSP_CTP_RST",
-                 esp_err_to_name(rst_err));
-        touch_cfg.rst_gpio_num = BSP_CTP_RST;
-#endif
+    if (rst_err == ESP_ERR_NOT_SUPPORTED) {
+        ESP_LOGW(TAG, "Board does not support the selected touch reset sequence");
     }
+    ESP_GOTO_ON_ERROR(rst_err, cleanup_bus, TAG, "touch reset or probe failed");
 
-    ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_i2c(i2c_bus, &io_cfg, &io_handle), TAG, "create panel io failed");
+    ESP_GOTO_ON_ERROR(esp_lcd_new_panel_io_i2c(i2c_bus, &io_cfg, &io_handle),
+                      cleanup_bus, TAG, "create touch I2C IO failed");
 
-    /* A touch failure must not abort the whole boot: the display stays usable,
-     * s_touch_handle remains NULL and callers run display-only. */
 #if defined(CONFIG_BSP_TOUCH_GT911)
-    ESP_ERROR_CHECK_WITHOUT_ABORT(esp_lcd_touch_new_i2c_gt911(io_handle, &touch_cfg, &s_touch_handle));
+    ret = esp_lcd_touch_new_i2c_gt911(io_handle, &touch_cfg, &touch);
 #elif defined(CONFIG_BSP_TOUCH_AXS15260D)
-    ESP_ERROR_CHECK_WITHOUT_ABORT(esp_lcd_touch_new_i2c_axs15260d(io_handle, &touch_cfg, &s_touch_handle));
+    ret = esp_lcd_touch_new_i2c_axs15260d(io_handle, &touch_cfg, &touch);
 #else
-    esp_err_t err = esp_lcd_touch_new_i2c_st7123(io_handle, &touch_cfg, &s_touch_handle);
-    if (err != ESP_OK) {
+    ret = esp_lcd_touch_new_i2c_st7123(io_handle, &touch_cfg, &touch);
+    if (ret != ESP_OK) {
         esp_err_t probe_err = i2c_master_probe(i2c_bus, io_cfg.dev_addr, 50);
         ESP_LOGW(TAG, "ST7123 init failed: %s, probe 0x%02X: %s (SDA=%d SCL=%d)",
-                 esp_err_to_name(err), (unsigned)io_cfg.dev_addr, esp_err_to_name(probe_err),
+                 esp_err_to_name(ret), (unsigned)io_cfg.dev_addr, esp_err_to_name(probe_err),
                  BSP_I2C0_SDA, BSP_I2C0_SCL);
-        ESP_ERROR_CHECK_WITHOUT_ABORT(esp_lcd_panel_io_del(io_handle));
-        return ESP_OK;
     }
 #endif
-
-    if (out_touch != NULL) {
-        *out_touch = s_touch_handle;
+    if (ret != ESP_OK) {
+        /* The constructor releases its own partial object. IO is ours. */
+        ESP_LOGE(TAG, "Touch driver creation failed: %s", esp_err_to_name(ret));
+        esp_err_t cleanup = esp_lcd_panel_io_del(io_handle);
+        if (cleanup != ESP_OK) {
+            ESP_LOGE(TAG, "Touch IO cleanup failed (%s), keeping its bus", esp_err_to_name(cleanup));
+            return ret;
+        }
+        goto cleanup_bus;
     }
+
+    *out_touch = touch;
+    ESP_LOGI(TAG, "Touch initialized");
     return ESP_OK;
+
+cleanup_bus:
+    /* Only the bus created by this call is owned here, before CSI can borrow it. */
+    ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_del_master_bus(i2c_bus));
+    return ret;
 #endif
 }

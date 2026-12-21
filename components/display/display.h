@@ -9,13 +9,15 @@ extern "C" {
 #endif
 
 /**
- * @brief Initialize the display interface (RGB / MIPI / SPI / 8080)
+ * @brief Initialize the selected RGB or MIPI display interface
  *
  * Internally dispatches to the driver selected via menuconfig
- * (CONFIG_DISPLAY_IFACE_RGB / CONFIG_DISPLAY_IFACE_MIPI / ...).
+ * (CONFIG_DISPLAY_INTERFACE_RGB / CONFIG_DISPLAY_INTERFACE_MIPI).
  *
  * All pinout and timing parameters are taken from the BSP board &
  * panel headers which are already included by bsp.h.
+ *
+ * @param[out] out_panel Required. Set to NULL on failure.
  */
 esp_err_t display_init(esp_lcd_panel_handle_t *out_panel);
 

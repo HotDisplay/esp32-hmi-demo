@@ -1,6 +1,7 @@
 #include "lv_init.h"
 #include "sdkconfig.h"
 #include "esp_err.h"
+#include "esp_check.h"
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
 
@@ -25,15 +26,15 @@ static const char *TAG = "LV_PORT";
 
 _Static_assert(LCD_NUM_FB >= 2, "LVGL anti-tearing requires two LCD frame buffers");
 
-void lvgl_init(esp_lcd_panel_handle_t panel, esp_lcd_touch_handle_t touch) {
-    ESP_ERROR_CHECK(panel != NULL ? ESP_OK : ESP_ERR_INVALID_ARG);
+esp_err_t lvgl_init(esp_lcd_panel_handle_t panel, esp_lcd_touch_handle_t touch) {
+    ESP_RETURN_ON_FALSE(panel != NULL, ESP_ERR_INVALID_ARG, TAG, "missing display panel");
     ESP_LOGI(TAG, "Initialize ESP LVGL port");
     lvgl_port_cfg_t port_cfg = ESP_LVGL_PORT_INIT_CONFIG();
     port_cfg.task_priority = LVGL_TASK_PRIORITY;
     port_cfg.task_stack = LVGL_TASK_STACK_SIZE;
     port_cfg.task_max_sleep_ms = LVGL_TASK_MAX_DELAY_MS;
     port_cfg.timer_period_ms = LVGL_TICK_PERIOD_MS;
-    ESP_ERROR_CHECK(lvgl_port_init(&port_cfg));
+    ESP_RETURN_ON_ERROR(lvgl_port_init(&port_cfg), TAG, "LVGL port initialization");
 
     const lvgl_port_display_cfg_t display_cfg = {
         .panel_handle = panel,
@@ -69,7 +70,11 @@ void lvgl_init(esp_lcd_panel_handle_t panel, esp_lcd_touch_handle_t touch) {
     };
     lv_display_t *display = lvgl_port_add_disp_dsi(&display_cfg, &dsi_cfg);
 #endif
-    ESP_ERROR_CHECK(display != NULL ? ESP_OK : ESP_FAIL);
+    if (display == NULL) {
+        ESP_LOGE(TAG, "LVGL display registration failed");
+        ESP_ERROR_CHECK_WITHOUT_ABORT(lvgl_port_deinit());
+        return ESP_FAIL;
+    }
 
 #if CONFIG_DISPLAY_USE_TOUCHPAD
     if (touch != NULL) {
@@ -82,8 +87,11 @@ void lvgl_init(esp_lcd_panel_handle_t panel, esp_lcd_touch_handle_t touch) {
 #endif
 
     ESP_LOGI(TAG, "Display LVGL UI");
-    ESP_ERROR_CHECK(lvgl_port_lock(0) ? ESP_OK : ESP_ERR_TIMEOUT);
+    /* The port has installed panel callbacks and may own active input here.
+     * Keep that context alive on lock failure. The caller leaves the backlight off. */
+    ESP_RETURN_ON_FALSE(lvgl_port_lock(0), ESP_ERR_TIMEOUT, TAG, "LVGL HMI lock failed");
     // lv_demo_widgets();
     app_hmi_demo();
     lvgl_port_unlock();
+    return ESP_OK;
 }

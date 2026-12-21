@@ -60,12 +60,7 @@ static void got_ip_event_handler(void *arg, esp_event_base_t event_base,
     ESP_LOGI(TAG, "~~~~~~~~~~~");
 }
 
-static esp_err_t ethernet_install(esp_eth_handle_t *eth_handle_out) {
-    if (eth_handle_out == NULL) {
-        ESP_LOGE(TAG, "invalid argument: eth_handle_out cannot be NULL");
-        return ESP_ERR_INVALID_ARG;
-    }
-
+esp_err_t ethernet_init(void) {
     // Init common MAC and PHY configs to default
     eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
     eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
@@ -117,36 +112,23 @@ static esp_err_t ethernet_install(esp_eth_handle_t *eth_handle_out) {
     esp_eth_mac_t *mac = esp_eth_mac_new_esp32(&esp32_emac_config, &mac_config);
     if (mac == NULL) {
         ESP_LOGE(TAG, "create MAC instance failed");
-        return ESP_FAIL;
+        return ESP_ERR_NO_MEM;
     }
 
     // Create new generic PHY instance
     esp_eth_phy_t *phy = esp_eth_phy_new_generic(&phy_config);
     if (phy == NULL) {
         ESP_LOGE(TAG, "create PHY instance failed");
-        mac->del(mac);
-        return ESP_FAIL;
+        ESP_ERROR_CHECK_WITHOUT_ABORT(mac->del(mac));
+        return ESP_ERR_NO_MEM;
     }
 
     // Init Ethernet driver to default and install it
     esp_eth_handle_t eth_handle = NULL;
     esp_eth_config_t config = ETH_DEFAULT_CONFIG(mac, phy);
-    if (esp_eth_driver_install(&config, &eth_handle) != ESP_OK) {
-        ESP_LOGE(TAG, "Ethernet driver install failed");
-        mac->del(mac);
-        phy->del(phy);
-        return ESP_FAIL;
-    }
-
-    *eth_handle_out = eth_handle;
-
-    return ESP_OK;
-}
-
-esp_err_t ethernet_init(void) {
-    // Initialize Ethernet driver
-    esp_eth_handle_t eth_handle = NULL;
-    ESP_RETURN_ON_ERROR(ethernet_install(&eth_handle), TAG, "install ethernet driver failed");
+    esp_err_t ret;
+    esp_err_t cleanup;
+    ESP_GOTO_ON_ERROR(esp_eth_driver_install(&config, &eth_handle), delete_mac_phy, TAG, "install Ethernet driver");
 
     /* app_main initializes the shared TCP/IP stack and default event loop. */
 
@@ -155,18 +137,53 @@ esp_err_t ethernet_init(void) {
     // default esp-netif configuration parameters.
     esp_netif_config_t cfg = ESP_NETIF_DEFAULT_ETH();
     esp_netif_t *eth_netif = esp_netif_new(&cfg);
+    ESP_GOTO_ON_FALSE(eth_netif != NULL, ESP_ERR_NO_MEM, uninstall, TAG, "create Ethernet netif");
     esp_eth_netif_glue_handle_t eth_netif_glue = esp_eth_new_netif_glue(eth_handle);
-    // Attach Ethernet driver to TCP/IP stack
-    ESP_ERROR_CHECK(esp_netif_attach(eth_netif, eth_netif_glue));
+    ESP_GOTO_ON_FALSE(eth_netif_glue != NULL, ESP_FAIL, delete_netif, TAG, "create Ethernet netif glue");
+    ESP_GOTO_ON_ERROR(esp_netif_attach(eth_netif, eth_netif_glue), delete_glue, TAG, "attach Ethernet netif");
 
-    // Register user defined event handlers
-    ESP_ERROR_CHECK(esp_event_handler_register(ETH_EVENT, ESP_EVENT_ANY_ID, &eth_event_handler, NULL));
-    ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, &got_ip_event_handler, NULL));
+    esp_event_handler_instance_t eth_events;
+    esp_event_handler_instance_t ip_events;
+    ESP_GOTO_ON_ERROR(esp_event_handler_instance_register(ETH_EVENT, ESP_EVENT_ANY_ID, eth_event_handler, NULL, &eth_events),
+                      delete_glue, TAG, "register Ethernet events");
+    ESP_GOTO_ON_ERROR(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_ETH_GOT_IP, got_ip_event_handler, NULL, &ip_events),
+                      unregister_eth, TAG, "register Ethernet IP event");
 
-    // Start Ethernet driver state machine
-    ESP_ERROR_CHECK(esp_eth_start(eth_handle));
+    ret = esp_eth_start(eth_handle);
+    if (ret == ESP_OK) {
+        ESP_LOGI(TAG, "Ethernet driver ready, waiting for link");
+        return ESP_OK;
+    }
+    ESP_LOGE(TAG, "Start Ethernet failed: %s", esp_err_to_name(ret));
+    /* IDF can transition to START and post events before returning an error.
+     * Freeing callback context after a failed stop could leave live references. */
+    cleanup = esp_eth_stop(eth_handle);
+    if (cleanup != ESP_OK) {
+        ESP_LOGE(TAG, "Ethernet stop failed (%s), keeping attached resources", esp_err_to_name(cleanup));
+        return ret;
+    }
 
-    return ESP_OK;
+    ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_handler_instance_unregister(IP_EVENT, IP_EVENT_ETH_GOT_IP, ip_events));
+unregister_eth:
+    ESP_ERROR_CHECK_WITHOUT_ABORT(esp_event_handler_instance_unregister(ETH_EVENT, ESP_EVENT_ANY_ID, eth_events));
+delete_glue:
+    cleanup = esp_eth_del_netif_glue(eth_netif_glue);
+    if (cleanup != ESP_OK) {
+        ESP_LOGE(TAG, "Ethernet glue cleanup failed (%s), keeping netif and driver", esp_err_to_name(cleanup));
+        return ret;
+    }
+delete_netif:
+    esp_netif_destroy(eth_netif);
+uninstall:
+    cleanup = esp_eth_driver_uninstall(eth_handle);
+    if (cleanup != ESP_OK) {
+        ESP_LOGE(TAG, "Ethernet uninstall failed (%s), keeping MAC and PHY", esp_err_to_name(cleanup));
+        return ret;
+    }
+delete_mac_phy:
+    ESP_ERROR_CHECK_WITHOUT_ABORT(mac->del(mac));
+    ESP_ERROR_CHECK_WITHOUT_ABORT(phy->del(phy));
+    return ret;
 }
 #else
 esp_err_t ethernet_init(void) {

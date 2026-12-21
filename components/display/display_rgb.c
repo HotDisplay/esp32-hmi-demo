@@ -18,6 +18,8 @@ static const char *TAG = "DISPLAY_RGB";
 #endif
 
 esp_err_t display_init_rgb(esp_lcd_panel_handle_t *out_panel) {
+    ESP_RETURN_ON_FALSE(out_panel != NULL, ESP_ERR_INVALID_ARG, TAG, "missing output handle");
+    *out_panel = NULL;
     ESP_LOGI(TAG, "Init RGB panel: %dx%d PCLK=%lu Hz", LCD_H_RES, LCD_V_RES, LCD_PIXEL_CLOCK_HZ);
 
     esp_lcd_rgb_panel_config_t cfg = {
@@ -56,16 +58,24 @@ esp_err_t display_init_rgb(esp_lcd_panel_handle_t *out_panel) {
         .flags.fb_in_psram = true,
     };
 
-    ESP_RETURN_ON_ERROR(esp_lcd_new_rgb_panel(&cfg, out_panel), TAG, "new rgb panel");
+    esp_lcd_panel_handle_t panel = NULL;
+    esp_err_t ret;
+    ESP_RETURN_ON_ERROR(esp_lcd_new_rgb_panel(&cfg, &panel), TAG, "new rgb panel");
 
     /* Panel RST / EN may live on the IO expander (e.g. ESP32P4-DEMO-A02); let
      * the BSP handle them so this component stays board-agnostic. On boards
      * without such wiring these are no-ops and the panel driver resets itself. */
-    ESP_RETURN_ON_ERROR(bsp_display_enable(true), TAG, "display enable");
-    ESP_RETURN_ON_ERROR(bsp_display_reset(), TAG, "display reset");
-    ESP_RETURN_ON_ERROR(esp_lcd_panel_init(*out_panel), TAG, "panel init");
+    ESP_GOTO_ON_ERROR(bsp_display_enable(true), err, TAG, "display enable");
+    ESP_GOTO_ON_ERROR(bsp_display_reset(), err, TAG, "display reset");
+    ESP_GOTO_ON_ERROR(esp_lcd_panel_init(panel), err, TAG, "panel init");
 
     ESP_LOGI(TAG, "RGB panel ready: %s, bounce lines=%d",
              RGB_BOUNCE_LINES ? "bounce buffer" : "direct DMA", RGB_BOUNCE_LINES);
+    *out_panel = panel;
     return ESP_OK;
+
+err:
+    ESP_ERROR_CHECK_WITHOUT_ABORT(esp_lcd_panel_del(panel));
+    ESP_ERROR_CHECK_WITHOUT_ABORT(bsp_display_enable(false));
+    return ret;
 }

@@ -3,6 +3,7 @@
 #include "freertos/FreeRTOS.h"
 
 #include "esp_err.h"
+#include "esp_check.h"
 #include "esp_log.h"
 #include "nvs_flash.h"
 #include "esp_netif.h"
@@ -19,18 +20,22 @@
 
 static const char *TAG = "Main";
 
-void app_main(void) {
-    // 初始化nvs flash
+static esp_err_t init_nvs(void) {
     esp_err_t err = nvs_flash_init();
     if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        // If NVS has no free pages or a new version is found, erase and reinitialize NVS
-        ESP_ERROR_CHECK(nvs_flash_erase());
+        ESP_LOGW(TAG, "NVS recovery after %s", esp_err_to_name(err));
+        ESP_RETURN_ON_ERROR(nvs_flash_erase(), TAG, "NVS recovery erase failed");
         err = nvs_flash_init();
     }
+    return err;
+}
 
+void app_main(void) {
+    /* NVS and the shared network setup remain prerequisites for application startup. */
+    ESP_RETURN_VOID_ON_ERROR(init_nvs(), TAG, "NVS initialization failed, startup stopped");
     /* Wi-Fi and Ethernet share the TCP/IP stack and default event loop. */
-    ESP_ERROR_CHECK(esp_netif_init());
-    ESP_ERROR_CHECK(esp_event_loop_create_default());
+    ESP_RETURN_VOID_ON_ERROR(esp_netif_init(), TAG, "network stack initialization failed");
+    ESP_RETURN_VOID_ON_ERROR(esp_event_loop_create_default(), TAG, "default event loop creation failed");
 
     ESP_LOGI(TAG, "Board: %s", bsp_board_name());
     ESP_LOGI(TAG, "Panel: %s", bsp_panel_name());
@@ -41,31 +46,37 @@ void app_main(void) {
 
     /* Board resources: IO expander + backlight PWM (backlight stays off).
      * Must run first — the touch reset line may live on the IO expander. */
-    ESP_ERROR_CHECK(bsp_init());
+    ESP_RETURN_VOID_ON_ERROR(bsp_init(), TAG, "BSP initialization failed, display stopped");
 
     /* Initialize display interface (RGB / MIPI, dispatched by menuconfig) */
-    ESP_ERROR_CHECK(display_init(&panel));
+    ESP_RETURN_VOID_ON_ERROR(display_init(&panel), TAG, "display initialization failed");
 
 #if CONFIG_DISPLAY_TEST_DEMO
-    ESP_ERROR_CHECK(display_test_run(panel));
+    ESP_RETURN_VOID_ON_ERROR(display_test_run(panel), TAG, "native display test failed");
     return;
 #endif
 
     /* Touch controller is selected independently in menuconfig. */
-    ESP_ERROR_CHECK(touch_init(&touch));
-
+    esp_err_t err = touch_init(&touch);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "Continuing without touch: %s", esp_err_to_name(err));
+    }
 
     /* Initialize Slot 0 before the Wi-Fi worker opens C6 SDIO on Slot 1. */
-    sdcard_init();
+    err = sdcard_init();
+    if (err != ESP_OK && err != ESP_ERR_NOT_SUPPORTED) {
+        ESP_LOGW(TAG, "Continuing without SD card: %s", esp_err_to_name(err));
+    }
 
-    /* Start LVGL. Panel and touch handles are passed in explicitly, so nothing
-     * depends on module-global variables. */
-    lvgl_init(panel, touch);
+    ESP_RETURN_VOID_ON_ERROR(lvgl_init(panel, touch), TAG, "HMI initialization failed, backlight stays off");
 
-    /* After LVGL fully initialized (frame rendered): now turn on the backlight */
-    bsp_backlight_enable();
+    /* The UI has been created. This does not wait for a refresh-complete event. */
+    ESP_RETURN_VOID_ON_ERROR(bsp_backlight_enable(), TAG, "HMI backlight could not be enabled");
 
 #ifdef CONFIG_SOC_EMAC_SUPPORTED
-    ethernet_init();
+    err = ethernet_init();
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "Continuing without Ethernet: %s", esp_err_to_name(err));
+    }
 #endif
 }

@@ -39,8 +39,18 @@ static esp_err_t bsp_io_expander_init(void) {
     ESP_RETURN_ON_ERROR(err, TAG, "IO expander I2C bus init failed: %s (0x%x)", esp_err_to_name(err), err);
 
     err = esp_io_expander_new_i2c_tca95xx_16bit(s_io_expander_i2c_bus, ESP_IO_EXPANDER_I2C_TCA9555_ADDRESS_010, &s_io_expander);
-    ESP_RETURN_ON_ERROR(err, TAG, "IO expander init failed: %s (0x%x)", esp_err_to_name(err), err);
-    return ESP_OK;
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "IO expander init failed: %s", esp_err_to_name(err));
+        /* A failed constructor may have left a device attached internally.
+         * The IDF bus delete refuses to free a bus with attached devices. */
+        esp_err_t cleanup = i2c_del_master_bus(s_io_expander_i2c_bus);
+        if (cleanup == ESP_OK) {
+            s_io_expander_i2c_bus = NULL;
+        } else {
+            ESP_LOGE(TAG, "IO expander bus cleanup failed: %s", esp_err_to_name(cleanup));
+        }
+    }
+    return err;
 }
 
 #endif /* BSP_USE_IO_EXPANDER */
@@ -54,7 +64,8 @@ esp_err_t bsp_wifi_set_reset(int level) {
     /* The driver initializes the output latch HIGH and requires output mode
      * before set_level(). The board Wi-Fi hook owns the reset sequence. */
     ESP_RETURN_ON_ERROR(esp_io_expander_set_dir(s_io_expander, BSP_IOEXP_C6_RESET, IO_EXPANDER_OUTPUT), TAG, "C6 EN direction");
-    return esp_io_expander_set_level(s_io_expander, BSP_IOEXP_C6_RESET, level);
+    ESP_RETURN_ON_ERROR(esp_io_expander_set_level(s_io_expander, BSP_IOEXP_C6_RESET, level), TAG, "C6 EN level");
+    return ESP_OK;
 #else
     (void)level;
     return ESP_ERR_NOT_SUPPORTED;
@@ -133,13 +144,13 @@ esp_err_t bsp_touch_release_int(void) {
 
 /* ===== Backlight (internal) ===== */
 
-static void bsp_backlight_init(void) {
+static esp_err_t bsp_backlight_init(void) {
 #if BSP_BACKLIGHT_EN >= 0
     gpio_config_t cfg = {
         .mode = GPIO_MODE_OUTPUT,
         .pin_bit_mask = 1ULL << BSP_BACKLIGHT_EN
     };
-    gpio_config(&cfg);
+    ESP_RETURN_ON_ERROR(gpio_config(&cfg), TAG, "backlight GPIO configuration");
 #endif
     ledc_timer_config_t ledc_timer = {
         .speed_mode = LEDC_LOW_SPEED_MODE,
@@ -148,7 +159,7 @@ static void bsp_backlight_init(void) {
         .freq_hz = 20000,
         .clk_cfg = LEDC_AUTO_CLK,
     };
-    ledc_timer_config(&ledc_timer);
+    ESP_RETURN_ON_ERROR(ledc_timer_config(&ledc_timer), TAG, "backlight PWM timer configuration");
 
     ledc_channel_config_t ledc_channel = {
         .speed_mode = LEDC_LOW_SPEED_MODE,
@@ -158,8 +169,20 @@ static void bsp_backlight_init(void) {
         .gpio_num = BSP_BACKLIGHT_PWM,
         .duty = 0,
     };
-    ledc_channel_config(&ledc_channel);
+    esp_err_t err = ledc_channel_config(&ledc_channel);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "backlight PWM channel configuration: %s", esp_err_to_name(err));
+        /* IDF requires the timer to be paused before it can be deconfigured. */
+        esp_err_t cleanup = ledc_timer_pause(LEDC_LOW_SPEED_MODE, LEDC_TIMER_0);
+        if (cleanup == ESP_OK) {
+            ledc_timer.deconfigure = true;
+            cleanup = ledc_timer_config(&ledc_timer);
+        }
+        ESP_ERROR_CHECK_WITHOUT_ABORT(cleanup);
+        return err;
+    }
     s_backlight_brightness = 0;
+    return ESP_OK;
 }
 
 esp_err_t bsp_backlight_set_brightness(uint32_t brightness) {
@@ -180,10 +203,9 @@ uint32_t bsp_backlight_get_brightness(void) {
     return s_backlight_brightness;
 }
 
-/* Turn the backlight ON. Call this only after LVGL has finished initializing,
- * so the panel is never lit with an unrendered frame. */
-void bsp_backlight_enable(void) {
-    bsp_backlight_set_brightness(20);
+/* Enable the default brightness when the caller is ready to show the display. */
+esp_err_t bsp_backlight_enable(void) {
+    return bsp_backlight_set_brightness(20);
 }
 
 /* Touch controller initialization lives in the `touch` component
@@ -202,7 +224,21 @@ esp_err_t bsp_init(void) {
 
     /* 2. Backlight: configure GPIO + PWM, but keep it OFF until LVGL is ready.
      *    The application calls bsp_backlight_enable() after lvgl_init(). */
-    bsp_backlight_init();
+    esp_err_t err = bsp_backlight_init();
+    if (err != ESP_OK) {
+#ifdef BSP_USE_IO_EXPANDER
+        esp_err_t cleanup = esp_io_expander_del(s_io_expander);
+        if (cleanup == ESP_OK) {
+            s_io_expander = NULL;
+            cleanup = i2c_del_master_bus(s_io_expander_i2c_bus);
+            if (cleanup == ESP_OK) {
+                s_io_expander_i2c_bus = NULL;
+            }
+        }
+        ESP_ERROR_CHECK_WITHOUT_ABORT(cleanup);
+#endif
+        return err;
+    }
 
     /* The touch controller is initialized separately by the application via
      * touch_init() (components/touch), which must run AFTER bsp_init(), because
@@ -238,12 +274,12 @@ esp_err_t bsp_display_reset(void) {
     ESP_RETURN_ON_ERROR(esp_io_expander_set_dir(s_io_expander, BSP_IOEXP_DISP_RST, IO_EXPANDER_OUTPUT), TAG, "rst dir");
     // esp_io_expander_set_level(s_io_expander, BSP_IOEXP_DISP_RST, 0);
     // vTaskDelay(pdMS_TO_TICKS(10));
-    esp_io_expander_set_level(s_io_expander, BSP_IOEXP_DISP_RST, 1);
+    ESP_RETURN_ON_ERROR(esp_io_expander_set_level(s_io_expander, BSP_IOEXP_DISP_RST, 1), TAG, "display reset release");
     vTaskDelay(pdMS_TO_TICKS(120));
-#elif (BSP_DISP_RST >= 0)
-    gpio_set_level(BSP_DISP_RST, 0);
+#elif defined(BSP_DISP_RST) && BSP_DISP_RST >= 0
+    ESP_RETURN_ON_ERROR(gpio_set_level(BSP_DISP_RST, 0), TAG, "display reset assert");
     vTaskDelay(pdMS_TO_TICKS(10));
-    gpio_set_level(BSP_DISP_RST, 1);
+    ESP_RETURN_ON_ERROR(gpio_set_level(BSP_DISP_RST, 1), TAG, "display reset release");
     vTaskDelay(pdMS_TO_TICKS(120));
 #else 
 
@@ -259,10 +295,10 @@ esp_err_t bsp_display_enable(bool on) {
     }
     ESP_RETURN_ON_ERROR(esp_io_expander_set_dir(s_io_expander, BSP_IOEXP_DISP_EN, IO_EXPANDER_OUTPUT), TAG, "sleep dir");
     /* SLEEP is active-high: high = running, low = sleep */
-    esp_io_expander_set_level(s_io_expander, BSP_IOEXP_DISP_EN, on ? 1 : 0);
+    ESP_RETURN_ON_ERROR(esp_io_expander_set_level(s_io_expander, BSP_IOEXP_DISP_EN, on ? 1 : 0), TAG, "display enable level");
 
-#elif BSP_DISP_EN >= 0
-    gpio_set_level(BSP_DISP_EN, on ? 1 : 0);
+#elif defined(BSP_DISP_EN) && BSP_DISP_EN >= 0
+    ESP_RETURN_ON_ERROR(gpio_set_level(BSP_DISP_EN, on ? 1 : 0), TAG, "display enable level");
 #else 
 
 #endif

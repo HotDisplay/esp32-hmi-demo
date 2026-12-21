@@ -79,10 +79,9 @@ esp_err_t bsp_touch_set_int(int level);
  */
 esp_err_t bsp_touch_release_int(void);
 
-/* Turn the backlight ON. Call this after LVGL init completes, so the panel is
- * only lit once a frame has been rendered. bsp_init() only configures the
- * backlight GPIO/PWM but keeps it OFF. */
-void bsp_backlight_enable(void);
+/* Turn the backlight on at the default brightness. The caller chooses when
+ * to light the panel. This function does not wait for a display refresh. */
+esp_err_t bsp_backlight_enable(void);
 
 /**
  * @brief 设置背光 PWM 亮度，需在 bsp_init() 后调用。

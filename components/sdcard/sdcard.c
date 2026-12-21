@@ -8,6 +8,7 @@
 #include "driver/gpio.h"
 
 #include "esp_err.h"
+#include "esp_check.h"
 #include "esp_log.h"
 
 
@@ -68,7 +69,8 @@ esp_err_t sdcard_init(void) {
     host.slot = SDMMC_HOST_SLOT_0;
 #endif
 #if CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE
-    /* Hosted initializes the shared controller before app_main(). */
+    /* Hosted initializes the shared controller before app_main().
+     * Keep IDF's per-slot deinit callback for Slot 0 on mount failure. */
     host.init = sdcard_host_init;
 #endif
 
@@ -79,8 +81,8 @@ esp_err_t sdcard_init(void) {
 
     esp_err_t ret = sd_pwr_ctrl_new_on_chip_ldo(&ldo_config, &pwr_ctrl_handle);
     if (ret != ESP_OK) {
-        ESP_LOGE(TAG, "Failed to create a new on-chip LDO power control driver");
-        return ESP_FAIL;
+        ESP_LOGE(TAG, "SD power control initialization failed: %s", esp_err_to_name(ret));
+        return ret;
     }
     host.pwr_ctrl_handle = pwr_ctrl_handle;
 
@@ -111,8 +113,14 @@ esp_err_t sdcard_init(void) {
 
     ret = esp_vfs_fat_sdmmc_mount(mount_point, &host, &slot_config, &mount_config, &card);
     if (ret != ESP_OK) {
-        ESP_LOGE(TAG, "Failed to mount filesystem (%s). Check SD card presence", esp_err_to_name(ret));
-        sd_pwr_ctrl_del_on_chip_ldo(pwr_ctrl_handle);
+        if (ret == ESP_ERR_TIMEOUT) {
+            /* The board has no card-detect GPIO, so absence and a bus timeout
+             * cannot be distinguished here. */
+            ESP_LOGW(TAG, "No SD card response (card absent or bus timeout)");
+        } else {
+            ESP_LOGW(TAG, "SD card initialization or FAT mount failed: %s", esp_err_to_name(ret));
+        }
+        ESP_ERROR_CHECK_WITHOUT_ABORT(sd_pwr_ctrl_del_on_chip_ldo(pwr_ctrl_handle));
         return ret;
     }
     ESP_LOGI(TAG, "Filesystem mounted");

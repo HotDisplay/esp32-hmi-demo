@@ -52,7 +52,9 @@ static esp_err_t panel_mipi_disp_on_off(esp_lcd_panel_t *panel, bool on_off);
 
 esp_err_t esp_lcd_new_panel_mipi(const esp_lcd_panel_io_handle_t io, const esp_lcd_panel_dev_config_t *panel_dev_config, esp_lcd_panel_handle_t *ret_panel) {
     ESP_LOGI(TAG, "version: %d.%d.%d", DSI_PANEL_VER_MAJOR, DSI_PANEL_VER_MINOR, DSI_PANEL_VER_PATCH);
-    ESP_RETURN_ON_FALSE(io && panel_dev_config && ret_panel, ESP_ERR_INVALID_ARG, TAG, "invalid arguments");
+    ESP_RETURN_ON_FALSE(ret_panel != NULL, ESP_ERR_INVALID_ARG, TAG, "missing output handle");
+    *ret_panel = NULL;
+    ESP_RETURN_ON_FALSE(io && panel_dev_config, ESP_ERR_INVALID_ARG, TAG, "invalid arguments");
     mipi_panel_vendor_config_t *vendor_config = (mipi_panel_vendor_config_t *)panel_dev_config->vendor_config;
     ESP_RETURN_ON_FALSE(vendor_config && vendor_config->mipi_config.dpi_config && vendor_config->mipi_config.dsi_bus,
         ESP_ERR_INVALID_ARG, TAG, "invalid vendor config");

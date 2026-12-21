@@ -16,13 +16,11 @@ extern "C" {
  * Must be called after bsp_init(), because the reset line may live on the
  * board's IO expander.
  *
- * @param[out] out_touch  Touch handle. Set to NULL when touch is disabled by
- *                        menuconfig, when no touch driver is selected,
- *                        or when initialization failed (boot is not aborted
- *                        in that case — the device stays display-only).
+ * @param[out] out_touch  Required. NULL on failure or when disabled by menuconfig.
  * @return
- *      - ESP_OK on success, including the "no touch" cases described above
- *      - Other error codes for bus/IO failures
+ *      - ESP_OK with a live handle, or with NULL when touch is disabled
+ *      - ESP_ERR_NOT_SUPPORTED if the selected reset or driver is unavailable
+ *      - The original reset, probe, bus, IO or driver error on failure
  */
 esp_err_t touch_init(esp_lcd_touch_handle_t *out_touch);
 

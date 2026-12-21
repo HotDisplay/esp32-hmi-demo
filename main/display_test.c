@@ -156,16 +156,16 @@ esp_err_t display_test_run(esp_lcd_panel_handle_t panel)
                 fill_pattern(fb[next_fb], stage);
             }
             err = present(panel, fb[next_fb], done);
+            if (err == ESP_OK && !backlight_on) {
+                err = bsp_backlight_enable();
+                backlight_on = err == ESP_OK;
+            }
             if (err != ESP_OK) {
                 display_test_image_close(&image);
                 /* 驱动仍可能调用刷新回调，保留其信号量上下文。 */
                 return err;
             }
             next_fb ^= 1;
-            if (!backlight_on) {
-                bsp_backlight_enable();
-                backlight_on = true;
-            }
             vTaskDelay(pdMS_TO_TICKS(1000));
         }
     }
