@@ -88,6 +88,8 @@ The current UI uses English fonts; non-Latin SSIDs and similar text may not rend
 
 ## Quick Start
 
+Use the [isolated build profiles](profiles/README.md) for repeatable S3 RGB, P4 RGB and P4 MIPI builds in HMI or native LCD test mode.
+
 ### 1. Prerequisites
 
 - Install and activate **ESP-IDF v6.0**.

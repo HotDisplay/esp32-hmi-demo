@@ -88,6 +88,8 @@ HOTLCD ESP32 HMI Demo 是基于 ESP-IDF 和 LVGL 的可配置显示屏评估与 
 
 ## 快速开始
 
+通过[隔离构建预设](profiles/README_CN.md)可复现 S3 RGB、P4 RGB 和 P4 MIPI 的 HMI 或原生验屏构建。
+
 ### 1. 准备环境
 
 - 安装并激活 **ESP-IDF v6.0** 开发环境。

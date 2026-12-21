@@ -1,0 +1,14 @@
+{
+  "target": "esp32p4",
+  "case_prefix": "M",
+  "description": "ESP32P4-DEMO-A02_V0, MIPI H028A29, AXS15260D",
+  "defaults": {
+    "CONFIG_BSP_BOARD_ESP32P4_DEMO_A02": "y",
+    "CONFIG_DISPLAY_INTERFACE_MIPI": "y",
+    "CONFIG_BSP_PANEL_MIPI_H028A29": "y",
+    "CONFIG_DISPLAY_USE_TOUCHPAD": "y",
+    "CONFIG_BSP_TOUCH_AXS15260D": "y",
+    "CONFIG_GUI_CSI_CAMERA": "y",
+    "CONFIG_GUI_CSI_CAMERA_USE_PPA": "y"
+  }
+}

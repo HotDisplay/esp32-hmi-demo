@@ -1,0 +1,14 @@
+{
+  "target": "esp32p4",
+  "case_prefix": "R",
+  "description": "ESP32P4-DEMO-A02_V0, RGB H070A32, GT911",
+  "defaults": {
+    "CONFIG_BSP_BOARD_ESP32P4_DEMO_A02": "y",
+    "CONFIG_DISPLAY_INTERFACE_RGB": "y",
+    "CONFIG_BSP_PANEL_RGB_H070A32": "y",
+    "CONFIG_DISPLAY_USE_TOUCHPAD": "y",
+    "CONFIG_BSP_TOUCH_GT911": "y",
+    "CONFIG_GUI_CSI_CAMERA": "y",
+    "CONFIG_GUI_CSI_CAMERA_USE_PPA": "y"
+  }
+}

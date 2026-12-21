@@ -14,5 +14,10 @@ include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # 修改工程名也会改变应用固件名，例如 esp32-hmi-demo.bin。
 project(esp32-hmi-demo)
 
+# Both display drivers allocate their framebuffers in PSRAM.
+if(NOT CONFIG_SPIRAM)
+    message(FATAL_ERROR "HOTLCD display requires PSRAM (CONFIG_SPIRAM=y).")
+endif()
+
 # 补丁需要等组件目标创建后再挂接。各补丁的版本和启用条件见下列文件。
 include(cmake/component_patches.cmake)

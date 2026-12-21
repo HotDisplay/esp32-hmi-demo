@@ -1,0 +1,46 @@
+# Isolated build profiles
+
+[简体中文](README_CN.md)
+
+These profiles were used for compile verification. Board and panel compatibility on physical hardware is pending.
+
+| Profile | Regression cases | Board / panel / touch | Flash and PSRAM | Display options |
+|---|---|---|---|---|
+| `s3-rgb` | SH / SN | ESP32-S3 HTM-H050A29-ESP-A01_V0 / RGB H050A29 / GT911 | 8 MB Flash, octal PSRAM at 120 MHz | RGB565, 10 bounce buffer lines |
+| `p4-rgb` | RH / RN | ESP32-P4 ESP32P4-DEMO-A02_V0 / RGB H070A32 / GT911 | 16 MB Flash, HEX PSRAM at 200 MHz | RGB565, CSI and PPA enabled, 20 bounce buffer lines |
+| `p4-mipi` | MH / MN | ESP32-P4 ESP32P4-DEMO-A02_V0 / DSI H028A29 / AXS15260D | 16 MB Flash, HEX PSRAM at 200 MHz | RGB888, CSI and PPA enabled |
+
+P4 inherits Hosted C6 SDIO (slot 1, 4-bit, 20 MHz, host power saving off), the board's SD and Ethernet support, and the applicable component patches. S3 uses native Wi-Fi. The flash image settings are DOUT/80 MHz for S3 and DIO/80 MHz for P4. See each build's `flasher_args.json` for actual image settings and offsets.
+
+## Commands
+
+Activate ESP-IDF 6.0 and its Python environment. Install Pillow in that environment if building with a test image.
+
+```powershell
+python tools/build_profile.py --list
+python tools/build_profile.py --profile s3-rgb --mode hmi --output ../hotlcd-s3-hmi
+python tools/build_profile.py --profile p4-rgb --mode native --output ../hotlcd-p4-native
+python tools/build_profile.py --all --output ../hotlcd-regression
+```
+
+HMI is the single-profile default. Native runs the LCD test at startup in place of the HMI. `--configure-only` checks Kconfig and dependency resolution without compiling. `--ccache` enables a shared compiler cache under the output directory. A nonzero exit means invalid arguments, validation failure, or failure of at least one case. The regression command continues with the other cases if a case fails.
+
+Choose a fresh output directory outside the source checkout for each run. Each case copies current build inputs from `main/`, `components/`, `cmake/`, the root defaults and partition table, and the image conversion script. New source files in the build input directories participate even before staging. The tool copies recognized source and build file types and the selected test image name. If a component introduces a new build input type, extend the copy rules explicitly. Review files in those directories as normal SDK build inputs.
+
+Each case owns its generated `sdkconfig`, component tree, lock and CMake build directory. See `reconfigure.log`, `build.log`, `size.log`, `result.json` and `source-inputs.json` in each case and `summary.json` at the run root. Firmware, bootloader, partition table, `display_test_image.bin` and `flasher_args.json` are under the case's `b/` directory. The image and application are separate outputs. The tool does not access the device.
+
+On Windows, prefer a short output path. Component archives can contain deeply nested filenames that exceed the Windows path limit during extraction.
+
+## Configuration and dependencies
+
+The order is common defaults, IDF's automatic target defaults, then the generated profile and mode values. The tool configures a fresh project, checks requested values against the generated config, and stops on a Kconfig fallback. Board/target capability comes from Kconfig. CMake checks PSRAM and panel selection, and the existing patch code checks Hosted options and component versions.
+
+`locks/esp32s3.lock` and `locks/esp32p4.lock` contain the approved component sets for the profile workflow. The runner copies the appropriate lock to the case, constrains versions during resolution and verifies the resolved versions, hashes, component paths and package integrity. The checkout's `dependencies.lock` belongs to the standard IDF workflow. Packages can be downloaded by IDF or seeded from a read-only directory using `--component-cache PATH`. Matching packages from the checkout's `managed_components` are used by default when present. Downloads and compiler cache for the run go under the output directory.
+
+The capacity check reads generated binary sizes, the binary partition table and flash addresses. A region at or above 90% emits a warning. The 10% headroom is an early review threshold for normal build growth. Overflow or an invalid layout fails the run. P4 bootloader has 16 bytes of headroom in the verified baseline. Log or toolchain changes can consume that space.
+
+## Custom builds and new profiles
+
+Use the normal `idf.py set-target`, `idf.py menuconfig` and `idf.py build` in a developer checkout. For experimentation after configuring a profile, run `idf.py -B b menuconfig` from that isolated case with the same IDF environment. A later profile run starts with fresh defaults.
+
+To add a profile, copy an existing JSON file, assign a unique case prefix, and update the target, description and only the required `CONFIG_` settings. The mode is selected through the CLI. Reuse the target lock if the component set matches. For a deliberately different component set, review a separately generated lock and set the JSON `lock` field to its filename stem under `locks/`. Re-run both modes and compare effective configuration, dependencies and capacity. H048A02 remains pending parameter verification.
