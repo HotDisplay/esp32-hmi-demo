@@ -4,7 +4,9 @@
 #include <string.h>
 #include "sdkconfig.h"
 
-#if CONFIG_ESP_WIFI_ENABLED || CONFIG_ESP_WIFI_REMOTE_ENABLED
+#include "bsp.h"
+
+#if BSP_WIFI_ENABLED
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"

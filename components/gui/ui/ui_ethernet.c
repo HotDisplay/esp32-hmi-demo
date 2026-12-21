@@ -9,6 +9,7 @@
 #include "ui_ethernet.h"
 #include "ui_common.h"
 #include "svc_net.h"
+#include "bsp.h"
 
 #include <stdio.h>
 
@@ -20,7 +21,15 @@ static void refresh_cb(lv_timer_t *timer)
     svc_net_get_status(&st);
 
     char buf[128];
-    if (!st.link_up) {
+    if (!BSP_HAS_ETHERNET) {
+        snprintf(buf, sizeof(buf), "Ethernet is unsupported on this board");
+    } else if (!BSP_ETHERNET_ENABLED) {
+        snprintf(buf, sizeof(buf), "Ethernet is disabled in this build");
+    } else if (st.init_result == ESP_ERR_NOT_FINISHED) {
+        snprintf(buf, sizeof(buf), "Starting Ethernet ...");
+    } else if (st.init_result != ESP_OK) {
+        snprintf(buf, sizeof(buf), "Ethernet startup failed (%s)", esp_err_to_name(st.init_result));
+    } else if (!st.link_up) {
         snprintf(buf, sizeof(buf), "Link: Down\n\nCheck network cable");
     } else if (!st.has_ip) {
         snprintf(buf, sizeof(buf), "Link: Up\n\nIP: obtaining ...");

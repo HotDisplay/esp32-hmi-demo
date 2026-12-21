@@ -10,6 +10,7 @@
 #include "ui_common.h"
 #include "ui_theme.h"
 #include "svc_camera.h"
+#include "bsp.h"
 #include "src/misc/cache/instance/lv_image_cache.h"
 
 #include <stdio.h>
@@ -49,7 +50,8 @@ static void start_camera(camera_ui_t *ui)
     lv_obj_add_state(ui->pause, LV_STATE_DISABLED);
     ui->start_error = svc_camera_start(ui->max_width, ui->max_height, &ui->camera);
     if (ui->start_error == ESP_ERR_NOT_SUPPORTED) {
-        lv_label_set_text(ui->status, "CSI camera disabled or unavailable on this target");
+        lv_label_set_text(ui->status, BSP_HAS_CSI_CAMERA ? "CSI camera is disabled in this build" :
+                                                          "CSI camera is unsupported on this board");
         lv_obj_add_state(ui->restart, LV_STATE_DISABLED);
     } else if (ui->start_error == ESP_ERR_NO_MEM) {
         lv_label_set_text(ui->status, "Camera unavailable: not enough memory");

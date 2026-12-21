@@ -57,14 +57,18 @@ void svc_sysinfo_get(sysinfo_t *out)
 #elif CONFIG_DISPLAY_INTERFACE_MIPI
         .output = "MIPI DSI",
 #endif
-#if CONFIG_BSP_TOUCH_GT911
+#if !BSP_HAS_TOUCH_I2C
+        .touch = "Unsupported",
+#elif !CONFIG_DISPLAY_USE_TOUCHPAD
+        .touch = "Disabled",
+#elif CONFIG_BSP_TOUCH_GT911
         .touch = "GT911",
 #elif CONFIG_BSP_TOUCH_AXS15260D
         .touch = "AXS15260D",
 #elif CONFIG_BSP_TOUCH_ST7123
         .touch = "ST7123",
 #else
-        .touch = "Disabled",
+        .touch = "Unconfigured",
 #endif
         .idf_ver = app->idf_ver,
         .fw_ver = app->version,

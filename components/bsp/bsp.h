@@ -29,6 +29,35 @@ extern "C" {
 #error "No BSP board selected! Run: idf.py menuconfig -> BSP Board"
 #endif
 
+/* Keep selected interfaces consistent with the board wiring. */
+#if CONFIG_DISPLAY_INTERFACE_RGB && !BSP_HAS_RGB
+#error "The selected BSP board has no RGB display interface"
+#endif
+#if CONFIG_DISPLAY_INTERFACE_MIPI && !BSP_HAS_MIPI_DSI
+#error "The selected BSP board has no MIPI DSI display interface"
+#endif
+#if CONFIG_DISPLAY_USE_TOUCHPAD && !BSP_HAS_TOUCH_I2C
+#error "The selected BSP board has no I2C touch interface"
+#endif
+#if CONFIG_GUI_CSI_CAMERA && !BSP_HAS_CSI_CAMERA
+#error "The selected BSP board has no MIPI CSI camera interface"
+#endif
+
+/* Build-time availability. Runtime readiness comes from the drivers. */
+#if BSP_HAS_ETHERNET && CONFIG_SOC_EMAC_SUPPORTED && CONFIG_ETH_USE_ESP32_EMAC
+#define BSP_ETHERNET_ENABLED    1
+#else
+#define BSP_ETHERNET_ENABLED    0
+#endif
+
+#if (BSP_HAS_NATIVE_WIFI && CONFIG_ESP_WIFI_ENABLED) || \
+    (BSP_HAS_HOSTED_SDIO_WIFI && CONFIG_ESP_WIFI_REMOTE_ENABLED && \
+     CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED && CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE)
+#define BSP_WIFI_ENABLED        1
+#else
+#define BSP_WIFI_ENABLED        0
+#endif
+
 /* ===== Panel selection (timing + touch coordinate limits) ===== */
 #include "panel.h"
 

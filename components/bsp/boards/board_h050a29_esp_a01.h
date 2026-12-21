@@ -12,6 +12,16 @@
 
 #define BSP_BOARD_NAME          "HTM-H050A29-ESP-A01_V0"
 
+/* On-board hardware, independent of sdkconfig. */
+#define BSP_HAS_RGB             1
+#define BSP_HAS_MIPI_DSI        0
+#define BSP_HAS_TOUCH_I2C       1
+#define BSP_HAS_NATIVE_WIFI     1
+#define BSP_HAS_HOSTED_SDIO_WIFI 0
+#define BSP_HAS_ETHERNET        0
+#define BSP_HAS_SD_CARD         0
+#define BSP_HAS_CSI_CAMERA      0
+
 /* Backlight */
 #define LCD_BACKLIGHT_ON        1
 #define LCD_BACKLIGHT_OFF       0

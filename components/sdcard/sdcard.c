@@ -22,8 +22,10 @@
 #define MOUNT_POINT "/sdcard"
 
 static const char *TAG = "SDCARD_INIT";
+/* app_main mounts the card before starting the HMI. */
+static esp_err_t s_init_result = ESP_ERR_NOT_FINISHED;
 
-#if defined(BSP_SD_WIDTH) && CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE
+#if BSP_HAS_SD_CARD && CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE
 static esp_err_t sdcard_host_init(void) {
     sdmmc_host_state_t state = {0};
     esp_err_t ret = sdmmc_host_get_state(&state);
@@ -39,8 +41,8 @@ static esp_err_t sdcard_host_init(void) {
 }
 #endif
 
-esp_err_t sdcard_init(void) {
-#if !defined(BSP_SD_WIDTH)
+static esp_err_t mount_card(void) {
+#if !BSP_HAS_SD_CARD
     ESP_LOGW(TAG, "SD card pins are not defined for this board");
     return ESP_ERR_NOT_SUPPORTED;
 #else
@@ -64,10 +66,7 @@ esp_err_t sdcard_init(void) {
     // For setting a specific frequency, use host.max_freq_khz (range 400kHz - 40MHz for SDMMC)
     // Example: for fixed frequency of 10MHz, use host.max_freq_khz = 10000;
     sdmmc_host_t host = SDMMC_HOST_DEFAULT();
-#if CONFIG_BSP_BOARD_ESP32P4_DEMO_A02
-    /* BSP_SD1 is wired to Slot 0 IOMUX; Slot 1 belongs to C6 SDIO. */
-    host.slot = SDMMC_HOST_SLOT_0;
-#endif
+    host.slot = BSP_SD_SLOT;
 #if CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE
     /* Hosted initializes the shared controller before app_main().
      * Keep IDF's per-slot deinit callback for Slot 0 on mount failure. */
@@ -132,4 +131,12 @@ esp_err_t sdcard_init(void) {
 #endif
 }
 
+esp_err_t sdcard_init(void) {
+    s_init_result = mount_card();
+    return s_init_result;
+}
+
+esp_err_t sdcard_init_result(void) {
+    return s_init_result;
+}
 

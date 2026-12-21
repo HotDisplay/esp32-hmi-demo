@@ -73,10 +73,9 @@ void app_main(void) {
     /* The UI has been created. This does not wait for a refresh-complete event. */
     ESP_RETURN_VOID_ON_ERROR(bsp_backlight_enable(), TAG, "HMI backlight could not be enabled");
 
-#ifdef CONFIG_SOC_EMAC_SUPPORTED
+    /* Unsupported or disabled Ethernet is optional, just like SD storage. */
     err = ethernet_init();
-    if (err != ESP_OK) {
+    if (err != ESP_OK && err != ESP_ERR_NOT_SUPPORTED) {
         ESP_LOGW(TAG, "Continuing without Ethernet: %s", esp_err_to_name(err));
     }
-#endif
 }

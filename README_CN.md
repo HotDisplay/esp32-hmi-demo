@@ -78,7 +78,7 @@ HOTLCD ESP32 HMI Demo 是基于 ESP-IDF 和 LVGL 的可配置显示屏评估与 
 | Wi-Fi | 扫描、连接和断开无线网络，查看 IP、信号强度 |
 | Ethernet | 链路状态、IP、网关和掩码，支持 DHCP |
 | SD Card | 挂载状态、容量和根目录文件列表 |
-| CSI Camera | 自动检测及预览摄像头，暂停、恢复及重新检测（仅 P4） |
+| CSI Camera | 自动检测及预览摄像头，暂停、恢复及重新检测（DEMO-A02，需启用 CSI） |
 | System Info | 板型、芯片、固件、IDF 版本、分辨率和内存信息 |
 | USB Device | 页面占位，尚未实现 |
 | USB Host | 页面占位，尚未实现 |
@@ -203,9 +203,9 @@ cd ../..
 
 在支持的板型上连接网线，通过 Ethernet 页面查看链路状态及 DHCP 获取的 IP 信息。
 
-### CSI 摄像头（ESP32-P4）
+### CSI 摄像头（ESP32P4-DEMO-A02_V0）
 
-P4 支持官方 EV Board 配套的 **SC2336 / OV5647** 摄像头，进入页面后自动检测型号。在 `CSI Camera Demo → Enable CSI camera preview` 中启用，需要 PSRAM。
+DEMO-A02 支持官方 EV Board 配套的 **SC2336 / OV5647** 摄像头，进入页面后自动检测型号。在 `CSI Camera Demo → Enable CSI camera preview` 中启用，需要 PSRAM。
 
 DEMO-A02 的摄像头与触摸共用 I2C0：**SDA = GPIO27，SCL = GPIO26**。摄像头接到板上的 CSI 接口，供电和差分线按模块定义连接。
 

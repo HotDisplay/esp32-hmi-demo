@@ -10,6 +10,7 @@
 #include "ui_common.h"
 #include "ui_theme.h"
 #include "svc_wifi.h"
+#include "bsp.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -110,13 +111,15 @@ static void refresh_cb(lv_timer_t *timer)
                  status.ssid, status.rssi, status.ip, status.gateway);
     } else if (status.state == SVC_WIFI_ERROR) {
         if (status.error == ESP_ERR_TIMEOUT) {
-            snprintf(text, sizeof(text), "Timed out. Check C6 SDIO firmware or network availability.");
+            snprintf(text, sizeof(text), "%s", BSP_HAS_HOSTED_SDIO_WIFI ?
+                     "Timed out. Check C6 SDIO firmware or network availability." :
+                     "Timed out. Check network availability.");
         } else if (status.disconnect_reason) {
             snprintf(text, sizeof(text), "Connection failed (reason %u). Check the network and password.",
                      status.disconnect_reason);
         } else {
-            snprintf(text, sizeof(text), "Wi-Fi unavailable (%s). Check C6 firmware / SDIO, then Scan.",
-                     esp_err_to_name(status.error));
+            snprintf(text, sizeof(text), "Wi-Fi unavailable (%s). %s", esp_err_to_name(status.error),
+                     BSP_HAS_HOSTED_SDIO_WIFI ? "Check C6 firmware / SDIO, then Scan." : "Try Scan again.");
         }
     } else {
         snprintf(text, sizeof(text), "%s%s%s", states[status.state], status.ssid[0] ? "  |  " : "", status.ssid);
@@ -193,7 +196,12 @@ lv_obj_t *ui_wifi_create(lv_event_cb_t back_cb)
     lv_obj_t *scr = ui_common_create_screen("Wi-Fi", back_cb);
     esp_err_t err = svc_wifi_init();
     if (err != ESP_OK) {
-        ui_common_add_placeholder(scr, err == ESP_ERR_NOT_SUPPORTED ? "Wi-Fi is disabled on this board" : "Wi-Fi unavailable: not enough resources");
+        const char *message = "Wi-Fi unavailable: not enough resources";
+        if (err == ESP_ERR_NOT_SUPPORTED) {
+            message = (BSP_HAS_NATIVE_WIFI || BSP_HAS_HOSTED_SDIO_WIFI) ? "Wi-Fi is disabled in this build" :
+                                                                         "Wi-Fi is unsupported on this board";
+        }
+        ui_common_add_placeholder(scr, message);
         return scr;
     }
     wifi_ui_t *ui = calloc(1, sizeof(*ui));

@@ -9,6 +9,8 @@
 #include "ui_sdcard.h"
 #include "ui_common.h"
 #include "svc_storage.h"
+#include "bsp.h"
+#include "sdcard.h"
 
 #include <stdio.h>
 
@@ -26,7 +28,7 @@ static void refresh_cb(lv_timer_t *timer)
     if (!ready) {
         snprintf(buf, sizeof(buf), "SD Card: Reading ...");
     } else if (!info.mounted) {
-        snprintf(buf, sizeof(buf), "SD Card: Not mounted\n\nInsert SD card");
+        snprintf(buf, sizeof(buf), "SD Card: Filesystem unavailable\n\nCheck card and restart");
     } else {
         int off = snprintf(buf, sizeof(buf),
                            "SD Card: Mounted\n"
@@ -54,6 +56,25 @@ lv_obj_t *ui_sdcard_create(lv_event_cb_t back_cb)
 {
     lv_obj_t *body;
     lv_obj_t *scr = ui_common_create_page("SD Card", back_cb, &body);
+
+    if (!BSP_HAS_SD_CARD) {
+        ui_common_add_text_card(body, "SD Card is unsupported on this board");
+        return scr;
+    }
+    esp_err_t mount_result = sdcard_init_result();
+    if (mount_result != ESP_OK) {
+        char text[128];
+        if (mount_result == ESP_ERR_TIMEOUT) {
+            snprintf(text, sizeof(text), "SD Card: No response (card absent or timeout)\n\nCheck card and restart");
+        } else if (mount_result == ESP_ERR_NOT_FINISHED) {
+            snprintf(text, sizeof(text), "SD Card: Startup mount pending");
+        } else {
+            snprintf(text, sizeof(text), "SD Card: Initialization or mount failed (%s)",
+                     esp_err_to_name(mount_result));
+        }
+        ui_common_add_text_card(body, text);
+        return scr;
+    }
 
     if (svc_storage_init() != ESP_OK) {
         ui_common_add_placeholder(scr, "SD Card: Query task unavailable");

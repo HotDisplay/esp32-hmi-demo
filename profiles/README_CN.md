@@ -44,3 +44,9 @@ ESP-IDF 依次加载公共 defaults、目标 defaults，再加载工具生成的
 可在开发副本中继续使用 `idf.py set-target`、`idf.py menuconfig`、`idf.py build`。也可进入已配置的隔离组目录，用同一 IDF 环境执行 `idf.py -B b menuconfig` 做临时自定义。下一次预设构建将从独立 defaults 开始。
 
 新增硬件预设时复制一个 JSON，设置唯一的编号前缀，更新主控、说明和实际需要的 `CONFIG_` 差异值。HMI 或 Native 由命令行选择。依赖集合相同时沿用目标锁。若需要不同集合，单独生成并审核锁文件，再在 JSON 的 `lock` 字段指定 `locks/` 下不含后缀的文件名。两种模式都要复核有效配置、依赖与容量。H048A02 分辨率仍待核实。
+
+## 新增开发板
+
+1. 在 [BSP boards](../components/bsp/boards/) 新建板头。根据板卡接线填写 `BSP_HAS_*`、引脚和总线资源。触摸直连复位用 `BSP_CTP_RST`，通过扩展器控制则用 `BSP_IOEXP_CTP_RST`。有 SD 卡时填写实际槽位、总线宽度和引脚。以太网仅在板上确有可用 PHY 接线时声明。
+2. 在 [BSP Kconfig](../components/bsp/Kconfig.projbuild) 添加板型选项及目标约束，在 [BSP 选择头](../components/bsp/bsp.h) 关联新板头。按实际需要启用 IDF 外设选项。只有新增硬件确实需要时才增加外设依赖或板专用初始化。Hosted 模组需核对传输方式、引脚和复位钩子。
+3. 使用现有流程添加 JSON 预设并验证 HMI 与 Native。现有 Launcher 和详情页读取板级接口及构建选项。初始化、链路、挂载和摄像头预览状态由驱动或服务报告。编译通过后安排对应实物回归。

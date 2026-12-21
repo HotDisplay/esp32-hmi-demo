@@ -178,7 +178,7 @@ lv_obj_t *ui_sysinfo_create(lv_event_cb_t back_cb)
     add_model(display, info.panel);
     snprintf(value, sizeof(value), "%u x %u / %s", (unsigned)info.width, (unsigned)info.height, info.output);
     add_field(display, "Output", value);
-    add_field(display, "Touch", info.touch);
+    add_field(display, "Touch config", info.touch);
 
     lv_obj_set_style_pad_row(memory, 16, 0);
     ui->internal_heap = add_heap_meter(memory, "Internal heap", info.internal_heap_size, UI_COLOR_PRIMARY);

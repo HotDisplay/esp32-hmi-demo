@@ -44,3 +44,9 @@ The capacity check reads generated binary sizes, the binary partition table and 
 Use the normal `idf.py set-target`, `idf.py menuconfig` and `idf.py build` in a developer checkout. For experimentation after configuring a profile, run `idf.py -B b menuconfig` from that isolated case with the same IDF environment. A later profile run starts with fresh defaults.
 
 To add a profile, copy an existing JSON file, assign a unique case prefix, and update the target, description and only the required `CONFIG_` settings. The mode is selected through the CLI. Reuse the target lock if the component set matches. For a deliberately different component set, review a separately generated lock and set the JSON `lock` field to its filename stem under `locks/`. Re-run both modes and compare effective configuration, dependencies and capacity. H048A02 remains pending parameter verification.
+
+## Adding a board
+
+1. Add a header under [BSP boards](../components/bsp/boards/) and describe the actual wiring with `BSP_HAS_*`, pin definitions and bus resources. Use `BSP_CTP_RST` for direct touch reset or `BSP_IOEXP_CTP_RST` for expander-controlled reset. For an SD slot, specify its number, bus width and pins. Declare Ethernet only when the board has PHY wiring.
+2. Add the board and target constraint to [BSP Kconfig](../components/bsp/Kconfig.projbuild) and select the header in [bsp.h](../components/bsp/bsp.h). Enable the relevant IDF options and add any required peripheral dependencies or board-specific setup. For Hosted Wi-Fi, check the transport, pins and reset hook.
+3. Add a JSON profile as described above and build both HMI and Native. The existing Launcher and feature pages use board interfaces and build options. Drivers and services report startup, link, mount and camera preview status. Follow the builds with regression tests on the board.

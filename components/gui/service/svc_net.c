@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "ethernet_init.h"
 #include "esp_netif.h"
 
 /* 默认以太网 netif 的 if_key（ESP_NETIF_DEFAULT_ETH 的 if_key） */
@@ -10,10 +11,14 @@
 void svc_net_get_status(net_status_t *out)
 {
     memset(out, 0, sizeof(*out));
+    out->init_result = ethernet_init_result();
+    if (out->init_result != ESP_OK) {
+        return;
+    }
 
     esp_netif_t *netif = esp_netif_get_handle_from_ifkey(ETH_NETIF_IFKEY);
     if (netif == NULL) {
-        /* 以太网未初始化（如该目标未开 EMAC），保持全 0 即可 */
+        out->init_result = ESP_ERR_NOT_FOUND;
         return;
     }
 

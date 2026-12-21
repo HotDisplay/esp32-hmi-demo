@@ -78,7 +78,7 @@ With native LCD test mode disabled, the firmware opens the HMI launcher. Select 
 | Wi-Fi | Scan networks, connect/disconnect, inspect IP and signal strength |
 | Ethernet | Link status, IP address, gateway and netmask; DHCP |
 | SD Card | Mount status, capacity and root directory listing |
-| CSI Camera | Detect and preview supported cameras, pause/resume/restart (P4 only) |
+| CSI Camera | Detect and preview supported cameras, pause/resume/restart (DEMO-A02 with CSI enabled) |
 | System Info | Board, chip, firmware, ESP-IDF version, resolution and memory information |
 | USB Device | Placeholder; not implemented |
 | USB Host | Placeholder; not implemented |
@@ -206,7 +206,7 @@ Replace `COM7` with the C6 serial port and put the C6 into download mode. The sc
 
 On supported boards, connect the Ethernet cable and inspect link status and DHCP-assigned IP information on the Ethernet page.
 
-### CSI camera (ESP32-P4)
+### CSI camera (ESP32P4-DEMO-A02_V0)
 
 Supports **SC2336 / OV5647** camera modules used with the official EV Board. Enable `CSI Camera Demo → Enable CSI camera preview`; PSRAM is required. DEMO-A02 shares I2C0 between camera and touch (**SDA GPIO27, SCL GPIO26**). Connect power and differential signals according to the camera module pinout.
 

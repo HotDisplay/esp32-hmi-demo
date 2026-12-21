@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdatomic.h>
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -13,9 +14,12 @@
 #include "sdkconfig.h"
 
 #include "bsp.h"
-#include "soc/soc_caps.h"
+#include "ethernet_init.h"
 
-#if SOC_EMAC_SUPPORTED
+/* The UI can query this while app_main is starting the driver. */
+static atomic_int s_init_result = ESP_ERR_NOT_FINISHED;
+
+#if BSP_ETHERNET_ENABLED
 static const char *TAG = "Ethernet_Init";
 
 /** Event handler for Ethernet events */
@@ -60,7 +64,7 @@ static void got_ip_event_handler(void *arg, esp_event_base_t event_base,
     ESP_LOGI(TAG, "~~~~~~~~~~~");
 }
 
-esp_err_t ethernet_init(void) {
+static esp_err_t init_driver(void) {
     // Init common MAC and PHY configs to default
     eth_mac_config_t mac_config = ETH_MAC_DEFAULT_CONFIG();
     eth_phy_config_t phy_config = ETH_PHY_DEFAULT_CONFIG();
@@ -186,7 +190,17 @@ delete_mac_phy:
     return ret;
 }
 #else
-esp_err_t ethernet_init(void) {
+static esp_err_t init_driver(void) {
     return ESP_ERR_NOT_SUPPORTED;
 }
 #endif
+
+esp_err_t ethernet_init(void) {
+    esp_err_t err = init_driver();
+    atomic_store(&s_init_result, err);
+    return err;
+}
+
+esp_err_t ethernet_init_result(void) {
+    return atomic_load(&s_init_result);
+}

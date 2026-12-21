@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "esp_err.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -9,7 +10,8 @@ extern "C" {
 
 /* 以太网状态（供以太网页展示） */
 typedef struct {
-    bool link_up;          /* 物理链路是否 up */
+    esp_err_t init_result; /* Ethernet driver startup result */
+    bool link_up;          /* IDF Ethernet netif link state */
     bool has_ip;           /* 是否已获取到 IP */
     char ip[16];           /* IP 地址（点分十进制） */
     char gw[16];           /* 网关 */

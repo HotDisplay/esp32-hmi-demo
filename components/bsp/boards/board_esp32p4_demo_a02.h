@@ -7,6 +7,16 @@
 
 #define BSP_BOARD_NAME          "ESP32P4-DEMO-A02_V0"
 
+/* On-board hardware, independent of sdkconfig. */
+#define BSP_HAS_RGB             1
+#define BSP_HAS_MIPI_DSI        1
+#define BSP_HAS_TOUCH_I2C       1
+#define BSP_HAS_NATIVE_WIFI     0
+#define BSP_HAS_HOSTED_SDIO_WIFI 1
+#define BSP_HAS_ETHERNET        1
+#define BSP_HAS_SD_CARD         1
+#define BSP_HAS_CSI_CAMERA      1
+
 /* Backlight */
 #define LCD_BACKLIGHT_ON        1
 #define LCD_BACKLIGHT_OFF       0
@@ -58,6 +68,7 @@
 #define BSP_LCD_D15             GPIO_NUM_18   /* R4 */
 
 /* SD Card pins */
+#define BSP_SD_SLOT             SDMMC_HOST_SLOT_0  /* Slot 1 belongs to C6 SDIO. */
 #define BSP_SD_WIDTH            4
 #define BSP_SD1_D0              GPIO_NUM_39
 #define BSP_SD1_D1              GPIO_NUM_40

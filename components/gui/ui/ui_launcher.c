@@ -23,28 +23,27 @@ typedef struct {
     const char *symbol;
 } launcher_item_t;
 
-#if defined(CONFIG_IDF_TARGET_ESP32S3)
-#define LAUNCHER_ETHERNET_TEXT "Unavailable"
-#define LAUNCHER_SDCARD_TEXT   "Unavailable"
-#define LAUNCHER_CAMERA_TEXT   "P4 board only"
-#else
-#define LAUNCHER_ETHERNET_TEXT "Link & IP address"
-#define LAUNCHER_SDCARD_TEXT   "Files & storage"
-#if defined(CONFIG_GUI_CSI_CAMERA)
+#if CONFIG_GUI_CSI_CAMERA
 #define LAUNCHER_CAMERA_TEXT   "CSI live preview"
 #else
-#define LAUNCHER_CAMERA_TEXT   "Disabled"
+#define LAUNCHER_CAMERA_TEXT   (BSP_HAS_CSI_CAMERA ? "Disabled" : "Unsupported")
 #endif
+#if CONFIG_DISPLAY_USE_TOUCHPAD
+#define LAUNCHER_TOUCH_TEXT    "Draw & verify input"
+#else
+#define LAUNCHER_TOUCH_TEXT    (BSP_HAS_TOUCH_I2C ? "Disabled" : "Unsupported")
 #endif
 
 static const launcher_item_t s_items[APP_SCREEN_COUNT] = {
     [APP_SCREEN_DISPLAY_TEST] = { "Display Test", "Colors, grayscale & backlight", LV_SYMBOL_IMAGE },
-    [APP_SCREEN_TOUCH]       = { "Touch", "Draw & verify input", LV_SYMBOL_EDIT },
-    [APP_SCREEN_WIFI]        = { "Wi-Fi", "Scan & join", LV_SYMBOL_WIFI },
-    [APP_SCREEN_ETHERNET]    = { "Ethernet", LAUNCHER_ETHERNET_TEXT, LV_SYMBOL_SHUFFLE },
+    [APP_SCREEN_TOUCH]       = { "Touch", LAUNCHER_TOUCH_TEXT, LV_SYMBOL_EDIT },
+    [APP_SCREEN_WIFI]        = { "Wi-Fi", BSP_WIFI_ENABLED ? "Scan & join" :
+                                (BSP_HAS_NATIVE_WIFI || BSP_HAS_HOSTED_SDIO_WIFI ? "Disabled" : "Unsupported"), LV_SYMBOL_WIFI },
+    [APP_SCREEN_ETHERNET]    = { "Ethernet", BSP_ETHERNET_ENABLED ? "Link & IP address" :
+                                (BSP_HAS_ETHERNET ? "Disabled" : "Unsupported"), LV_SYMBOL_SHUFFLE },
     [APP_SCREEN_USB]         = { "USB Device", "Placeholder", LV_SYMBOL_USB },
     [APP_SCREEN_USB_HOST]    = { "USB Host", "Placeholder", LV_SYMBOL_KEYBOARD },
-    [APP_SCREEN_SDCARD]      = { "SD Card", LAUNCHER_SDCARD_TEXT, LV_SYMBOL_SD_CARD },
+    [APP_SCREEN_SDCARD]      = { "SD Card", BSP_HAS_SD_CARD ? "Files & storage" : "Unsupported", LV_SYMBOL_SD_CARD },
     [APP_SCREEN_CAMERA]      = { "Camera", LAUNCHER_CAMERA_TEXT, LV_SYMBOL_VIDEO },
     [APP_SCREEN_SYSINFO]     = { "System", "Device info", LV_SYMBOL_SETTINGS },
     [APP_SCREEN_ABOUT]       = { "About", "Company info", LV_SYMBOL_HOME },
