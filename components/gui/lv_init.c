@@ -6,6 +6,7 @@
 #include "esp_lvgl_port.h"
 
 #include "panel.h"
+#include "display_format.h"
 #include "lv_demos.h"
 #include "app_hmi_demo.h"
 #include "gui_touch.h"
@@ -16,15 +17,7 @@ static const char *TAG = "LV_PORT";
 #define LVGL_TASK_STACK_SIZE        (12 * 1024)
 #define LVGL_TASK_PRIORITY          10
 #define LVGL_TASK_MAX_DELAY_MS      500
-#if CONFIG_DISPLAY_INTERFACE_RGB
-#define LV_COLOR_FORMAT             LV_COLOR_FORMAT_RGB565
-#elif CONFIG_DISPLAY_INTERFACE_MIPI
-#define LV_COLOR_FORMAT             LV_COLOR_FORMAT_RGB888
-#else
-#error "Unsupported display interface"
-#endif
-
-_Static_assert(LCD_NUM_FB >= 2, "LVGL anti-tearing requires two LCD frame buffers");
+_Static_assert(LCD_NUM_FB == DISPLAY_FRAMEBUFFER_COUNT, "LVGL anti-tearing requires two LCD frame buffers");
 
 esp_err_t lvgl_init(esp_lcd_panel_handle_t panel, esp_lcd_touch_handle_t touch) {
     ESP_RETURN_ON_FALSE(panel != NULL, ESP_ERR_INVALID_ARG, TAG, "missing display panel");
@@ -38,11 +31,11 @@ esp_err_t lvgl_init(esp_lcd_panel_handle_t panel, esp_lcd_touch_handle_t touch) 
 
     const lvgl_port_display_cfg_t display_cfg = {
         .panel_handle = panel,
-        .buffer_size = LCD_H_RES * LCD_V_RES, // pixels, not bytes
-        .double_buffer = true,
+        .buffer_size = DISPLAY_FRAME_PIXELS(LCD_H_RES, LCD_V_RES),
+        .double_buffer = DISPLAY_FRAMEBUFFER_COUNT == 2,
         .hres = LCD_H_RES,
         .vres = LCD_V_RES,
-        .color_format = LV_COLOR_FORMAT,
+        .color_format = DISPLAY_RGB565 ? LV_COLOR_FORMAT_RGB565 : LV_COLOR_FORMAT_RGB888,
         .flags = {
             .buff_spiram = true,
             .direct_mode = true,

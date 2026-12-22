@@ -10,17 +10,16 @@
 #include <stdint.h>
 #include <string.h>
 #include "display_test_resource.h"
+#include "display_format.h"
 #include "panel.h"
 #include "esp_partition.h"
 #include "esp_log.h"
 
-#if CONFIG_DISPLAY_INTERFACE_RGB
+#if DISPLAY_RGB565
 #include "bsp.h"
 _Static_assert(RGB_LCD_DATA_BITS == 16, "LCD test requires RGB565");
-#define TEST_PIXEL_BYTES 2
 #else
 _Static_assert(PANEL_MIPI_COLOR_BITS == 24, "LCD test requires MIPI RGB888");
-#define TEST_PIXEL_BYTES 3
 #endif
 
 static const char *TAG = "LCD_TEST";
@@ -65,7 +64,7 @@ bool display_test_image_open(display_test_image_t *image)
     memset(image, 0, sizeof(*image));
     const esp_partition_t *partition = esp_partition_find_first(
         ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "lcd_image");
-    const size_t image_size = LCD_H_RES * LCD_V_RES * TEST_PIXEL_BYTES;
+    const size_t image_size = DISPLAY_FRAME_BYTES(LCD_H_RES, LCD_V_RES);
     esp_partition_mmap_handle_t map_handle = 0;
     if (!partition || partition->size < sizeof(image_header_t) + image_size) {
         ESP_LOGI(TAG, "No test image; skip image stage");
@@ -88,7 +87,7 @@ bool display_test_image_open(display_test_image_t *image)
         return false;
     }
     if (header->width != LCD_H_RES || header->height != LCD_V_RES ||
-        header->pixel_bytes != TEST_PIXEL_BYTES || header->payload_bytes != image_size) {
+        header->pixel_bytes != DISPLAY_PIXEL_BYTES || header->payload_bytes != image_size) {
         esp_partition_munmap(map_handle);
         ESP_LOGW(TAG, "Image does not match panel; rebuild and run idf.py flash");
         return false;

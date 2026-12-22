@@ -10,6 +10,7 @@
 #include "ui_common.h"
 #include "ui_theme.h"
 #include "display_test_resource.h"
+#include "display_format.h"
 #include "bsp.h"
 #include "src/misc/cache/instance/lv_image_cache.h"
 #include "esp_log.h"
@@ -48,7 +49,7 @@ static void prepare_image(display_test_ui_t *ui)
 {
     if (!display_test_image_open(&ui->mapped)) return;
     ui->image.header.magic = LV_IMAGE_HEADER_MAGIC;
-    ui->image.header.cf = ui->mapped.pixel_bytes == 2 ? LV_COLOR_FORMAT_RGB565 : LV_COLOR_FORMAT_RGB888;
+    ui->image.header.cf = DISPLAY_RGB565 ? LV_COLOR_FORMAT_RGB565 : LV_COLOR_FORMAT_RGB888;
     ui->image.header.w = ui->mapped.width;
     ui->image.header.h = ui->mapped.height;
     ui->image.header.stride = ui->image.header.w * ui->mapped.pixel_bytes;

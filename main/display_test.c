@@ -13,6 +13,7 @@
 #include <string.h>
 #include "display_test.h"
 #include "display_test_resource.h"
+#include "display_format.h"
 #include "bsp.h"
 #include "panel.h"
 #include "esp_attr.h"
@@ -23,15 +24,13 @@
 
 #if CONFIG_DISPLAY_INTERFACE_RGB
 #include "esp_lcd_panel_rgb.h"
-#define TEST_PIXEL_BYTES 2
 #else
 #include "esp_lcd_mipi_dsi.h"
-#define TEST_PIXEL_BYTES 3
 #endif
 
 static const char *TAG = "LCD_TEST";
 
-_Static_assert(LCD_NUM_FB == 2, "LCD test requires two frame buffers");
+_Static_assert(LCD_NUM_FB == DISPLAY_FRAMEBUFFER_COUNT, "LCD test requires two frame buffers");
 
 /**
  * @brief 在显示驱动的中断回调中通知测试任务。
@@ -96,10 +95,10 @@ static void fill_pattern(void *fb, unsigned pattern)
     uint32_t colors[16];
     for (unsigned i = 0; i < count; i++) colors[i] = display_test_pattern_color(pattern, i);
     for (unsigned y = 0; y < LCD_V_RES; y++) {
-#if CONFIG_DISPLAY_INTERFACE_RGB
+#if DISPLAY_RGB565
         uint16_t *row = (uint16_t *)fb + y * LCD_H_RES;
 #else
-        uint8_t *row = (uint8_t *)fb + y * LCD_H_RES * TEST_PIXEL_BYTES;
+        uint8_t *row = (uint8_t *)fb + y * LCD_H_RES * DISPLAY_PIXEL_BYTES;
 #endif
         for (unsigned x = 0; x < LCD_H_RES; x++) {
             unsigned level = pattern == DISPLAY_TEST_CHECKERBOARD ?
@@ -109,7 +108,7 @@ static void fill_pattern(void *fb, unsigned pattern)
             uint8_t r = color >> 16;
             uint8_t g = color >> 8;
             uint8_t b = color;
-#if CONFIG_DISPLAY_INTERFACE_RGB
+#if DISPLAY_RGB565
             row[x] = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
 #else
             *row++ = b;
@@ -122,19 +121,19 @@ static void fill_pattern(void *fb, unsigned pattern)
 
 esp_err_t display_test_run(esp_lcd_panel_handle_t panel)
 {
-    void *fb[2] = {NULL, NULL};
+    void *fb[DISPLAY_FRAMEBUFFER_COUNT] = {NULL, NULL};
     SemaphoreHandle_t done = xSemaphoreCreateCounting(2, 0);
     ESP_RETURN_ON_FALSE(done, ESP_ERR_NO_MEM, TAG, "frame semaphore");
 
     esp_err_t err;
 #if CONFIG_DISPLAY_INTERFACE_RGB
-    err = esp_lcd_rgb_panel_get_frame_buffer(panel, 2, &fb[0], &fb[1]);
+    err = esp_lcd_rgb_panel_get_frame_buffer(panel, DISPLAY_FRAMEBUFFER_COUNT, &fb[0], &fb[1]);
     const esp_lcd_rgb_panel_event_callbacks_t callbacks = {.on_frame_buf_complete = frame_done};
     if (err == ESP_OK) {
         err = esp_lcd_rgb_panel_register_event_callbacks(panel, &callbacks, done);
     }
 #else
-    err = esp_lcd_dpi_panel_get_frame_buffer(panel, 2, &fb[0], &fb[1]);
+    err = esp_lcd_dpi_panel_get_frame_buffer(panel, DISPLAY_FRAMEBUFFER_COUNT, &fb[0], &fb[1]);
     const esp_lcd_dpi_panel_event_callbacks_t callbacks = {.on_refresh_done = frame_done};
     if (err == ESP_OK) {
         err = esp_lcd_dpi_panel_register_event_callbacks(panel, &callbacks, done);
@@ -153,7 +152,7 @@ esp_err_t display_test_run(esp_lcd_panel_handle_t panel)
         for (unsigned stage = 0; stage < (image.pixels ? DISPLAY_TEST_PATTERN_COUNT : DISPLAY_TEST_IMAGE); stage++) {
             ESP_LOGI(TAG, "%s (%dx%d)", display_test_pattern_names[stage], LCD_H_RES, LCD_V_RES);
             if (stage == DISPLAY_TEST_IMAGE) {
-                memcpy(fb[next_fb], image.pixels, LCD_H_RES * LCD_V_RES * TEST_PIXEL_BYTES);
+                memcpy(fb[next_fb], image.pixels, DISPLAY_FRAME_BYTES(LCD_H_RES, LCD_V_RES));
             } else {
                 fill_pattern(fb[next_fb], stage);
             }

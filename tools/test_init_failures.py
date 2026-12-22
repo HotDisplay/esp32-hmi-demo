@@ -281,6 +281,10 @@ LV_STUB = r"""
 #define CONFIG_DISPLAY_INTERFACE_RGB 1
 #define CONFIG_DISPLAY_USE_TOUCHPAD 1
 #define LV_COLOR_FORMAT_RGB565 1
+#define LV_COLOR_FORMAT_RGB888 2
+#define DISPLAY_RGB565 1
+#define DISPLAY_FRAMEBUFFER_COUNT 2
+#define DISPLAY_FRAME_PIXELS(width, height) ((size_t)(width) * (height))
 #define LCD_H_RES 800
 #define LCD_V_RES 480
 #define LCD_NUM_FB 2
