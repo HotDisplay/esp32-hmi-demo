@@ -23,25 +23,25 @@ python tools/build_profile.py --profile p4-rgb --mode native --output ../hotlcd-
 python tools/build_profile.py --all --output ../hotlcd-regression
 ```
 
-HMI is the single-profile default. Native runs the LCD test at startup in place of the HMI. `--configure-only` checks Kconfig and dependency resolution without compiling. `--ccache` enables a shared compiler cache under the output directory. A nonzero exit means invalid arguments, validation failure, or failure of at least one case. The regression command continues with the other cases if a case fails.
+HMI is the single-profile default. Native runs the LCD test at startup in place of the HMI. `--configure-only` checks Kconfig and dependency resolution without compiling. The shared compiler cache is enabled by default. Use `--no-ccache` to disable it. A failed case returns a nonzero exit.
 
-Choose a fresh output directory outside the source checkout for each run. Each case copies current build inputs from `main/`, `components/`, `cmake/`, the root defaults and partition table, and the image conversion script. New source files in the build input directories participate even before staging. The tool copies recognized source and build file types and the selected test image name. If a component introduces a new build input type, extend the copy rules explicitly. Review files in those directories as normal SDK build inputs.
+The default output is `../esp32-hmi-workspace/builds`. Re-run the same command to reuse the case. The runner syncs changed inputs and removes stale inputs it previously copied, provided their contents still match its record. New source files participate before staging. Use a fresh `--output` for a case with a different target, profile identity, ESP-IDF installation, or compiler version.
 
-Each case owns its generated `sdkconfig`, component tree, lock and CMake build directory. See `reconfigure.log`, `build.log`, `size.log`, `result.json` and `source-inputs.json` in each case and `summary.json` at the run root. Firmware, bootloader, partition table, `display_test_image.bin` and `flasher_args.json` are under the case's `b/` directory. The image and application are separate outputs. The tool does not access the device.
+Each case owns its generated `sdkconfig`, component tree, lock and CMake build directory. See `reconfigure.log`, `build.log`, `size.log`, `result.json` and `source-inputs.json` in each case and `summary-<case>.json` (or `summary.json` for `--all`) at the run root. Firmware, bootloader, partition table, `display_test_image.bin` and `flasher_args.json` are under the case's `b/` directory.
 
 On Windows, prefer a short output path. Component archives can contain deeply nested filenames that exceed the Windows path limit during extraction.
 
 ## Configuration and dependencies
 
-The order is common defaults, IDF's automatic target defaults, then the generated profile and mode values. The tool configures a fresh project, checks requested values against the generated config, and stops on a Kconfig fallback. Board/target capability comes from Kconfig. CMake checks PSRAM and panel selection, and the existing patch code checks Hosted options and component versions.
+The order is common defaults, IDF's automatic target defaults, then the generated profile and mode values. The tool checks requested values against the generated config and stops on a Kconfig fallback. Ordinary source changes use the existing CMake build. Changes to defaults, the profile, or an edited sdkconfig trigger fresh configuration and retain a local copy of the previous sdkconfig.
 
-`locks/esp32s3.lock` and `locks/esp32p4.lock` contain the approved component sets for the profile workflow. The runner copies the appropriate lock to the case, constrains versions during resolution and verifies the resolved versions, hashes, component paths and package integrity. The checkout's `dependencies.lock` belongs to the standard IDF workflow. Packages can be downloaded by IDF or seeded from a read-only directory using `--component-cache PATH`. Matching packages from the checkout's `managed_components` are used by default when present. Downloads and compiler cache for the run go under the output directory.
+`locks/esp32s3.lock` and `locks/esp32p4.lock` contain the approved component sets. The runner verifies resolved versions, hashes, paths and package integrity. IDF can download missing packages, or seed them from a matching read-only component tree with `--component-cache PATH`. Shared download and compiler caches live under `../esp32-hmi-workspace/cache`.
 
 The capacity check reads generated binary sizes, the binary partition table and flash addresses. A region at or above 90% emits a warning. The 10% headroom is an early review threshold for normal build growth. Overflow or an invalid layout fails the run. P4 bootloader has 16 bytes of headroom in the verified baseline. Log or toolchain changes can consume that space.
 
 ## Custom builds and new profiles
 
-Use the normal `idf.py set-target`, `idf.py menuconfig` and `idf.py build` in a developer checkout. For experimentation after configuring a profile, run `idf.py -B b menuconfig` from that isolated case with the same IDF environment. A later profile run starts with fresh defaults.
+Use the normal `idf.py set-target`, `idf.py menuconfig` and `idf.py build` in a developer checkout. For experimentation after configuring a profile, run `idf.py -B b menuconfig` from that isolated case with the same IDF environment. The next profile run restores its profile configuration if the effective sdkconfig was edited.
 
 To add a profile, copy an existing JSON file, assign a unique case prefix, and update the target, description and only the required `CONFIG_` settings. The mode is selected through the CLI. Reuse the target lock if the component set matches. For a deliberately different component set, review a separately generated lock and set the JSON `lock` field to its filename stem under `locks/`. Re-run both modes and compare effective configuration, dependencies and capacity. H048A02 remains pending parameter verification.
 

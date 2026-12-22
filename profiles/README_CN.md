@@ -23,11 +23,11 @@ python tools/build_profile.py --profile p4-rgb --mode native --output ../hotlcd-
 python tools/build_profile.py --all --output ../hotlcd-regression
 ```
 
-单个预设默认 HMI。Native 上电直接运行原生 LCD 验屏。`--configure-only` 运行配置和解析校验。`--ccache` 将编译缓存放在本次输出根目录下。参数、配置或构建出错时返回非零，回归中一组失败后其余组合仍继续执行。
+单个预设默认 HMI。Native 上电直接运行原生 LCD 验屏。`--configure-only` 仅运行配置和解析校验。默认启用共享编译缓存，可用 `--no-ccache` 关闭。验证失败时返回非零。
 
-每次指定工程外的新输出目录。工具从磁盘复制 `main/`、`components/`、`cmake/` 中的构建输入、根目录 defaults 和分区表及图片转换工具。目录内符合规则的新源码在暂存之前也会参与构建。新增其他类型的构建输入时显式扩展复制规则。请按 SDK 构建输入审查这些目录中的文件。
+默认使用 `../esp32-hmi-workspace/builds`。重复执行同一命令复用隔离组，只同步有变化的输入，并按清单删除内容仍与记录匹配的过期输入。符合规则的新源码在暂存前即可参与构建。如果目标、预设身份、ESP-IDF 安装位置或编译器版本变化，为受影响的组指定新的 `--output`。
 
-各组独立生成 `sdkconfig`、依赖锁、组件目录和 CMake 缓存。组目录保留 `reconfigure.log`、`build.log`、`size.log`、`result.json`、`source-inputs.json`，回归根目录有 `summary.json`。组内 `b/` 放应用、Bootloader、分区表、独立图片固件 `display_test_image.bin` 和烧录参数清单。工具只生成产物。
+各组独立维护 `sdkconfig`、依赖锁、组件目录和 CMake 缓存。组目录保留 `reconfigure.log`、`build.log`、`size.log`、`result.json`、`source-inputs.json`。回归根目录有 `summary-<编号>.json`，`--all` 生成 `summary.json`。组内 `b/` 保存固件、分区表、图片资源和烧录参数。
 
 Windows 下建议使用较短的输出路径。组件归档中的深层目录可能在解包时触发 Windows 路径长度限制。
 
@@ -35,13 +35,13 @@ Windows 下建议使用较短的输出路径。组件归档中的深层目录可
 
 ESP-IDF 依次加载公共 defaults、目标 defaults，再加载工具生成的预设和模式值。工具在编译前比对生成配置和请求值，以发现 Kconfig 回退。板型和主控能力仍由 Kconfig 约束。CMake 校验 PSRAM 与屏参，现有补丁机制校验 Hosted 选项及组件版本。
 
-`locks/esp32s3.lock` 和 `locks/esp32p4.lock` 用于预设构建。工具将对应锁复制到隔离组，对重新解析施加版本约束，再核对实际解析版本、哈希、组件路径及文件完整性。原工程的 `dependencies.lock` 仍用于标准 IDF 流程。组件可由 IDF 下载，也可通过 `--component-cache PATH` 提供已有的只读组件目录，默认优先复用原工程 `managed_components` 中哈希匹配的包。组件下载缓存和编译缓存均位于本次输出目录下。
+`locks/esp32s3.lock` 和 `locks/esp32p4.lock` 用于预设构建。工具核对实际解析的版本、哈希、组件路径及文件完整性。组内缺少的组件可由 IDF 下载，或通过 `--component-cache PATH` 从匹配的只读组件树复制。共享下载与编译缓存位于 `../esp32-hmi-workspace/cache`。
 
 容量按实际镜像大小、生成的二进制分区表和 Flash 地址检查。占用达到 90% 时提醒，给日常构建变化预留约 10% 的评审余量。超容量或布局不合法时构建入口返回失败。现有 P4 Bootloader 基线仅余 16 字节，修改启动日志或工具链后要重新检查。
 
 ## 自定义构建和新增预设
 
-可在开发副本中继续使用 `idf.py set-target`、`idf.py menuconfig`、`idf.py build`。也可进入已配置的隔离组目录，用同一 IDF 环境执行 `idf.py -B b menuconfig` 做临时自定义。下一次预设构建将从独立 defaults 开始。
+可在开发副本中继续使用 `idf.py set-target`、`idf.py menuconfig`、`idf.py build`。也可进入已配置的隔离组目录，用同一 IDF 环境执行 `idf.py -B b menuconfig` 做临时自定义。预设或 defaults 变化、有效 sdkconfig 被编辑时，下次预设构建将重新生成配置并保留上次 sdkconfig 副本。
 
 新增硬件预设时复制一个 JSON，设置唯一的编号前缀，更新主控、说明和实际需要的 `CONFIG_` 差异值。HMI 或 Native 由命令行选择。依赖集合相同时沿用目标锁。若需要不同集合，单独生成并审核锁文件，再在 JSON 的 `lock` 字段指定 `locks/` 下不含后缀的文件名。两种模式都要复核有效配置、依赖与容量。H048A02 分辨率仍待核实。
 
