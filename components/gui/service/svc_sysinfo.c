@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "bsp.h"
+#include "panel_info.h"
 #include "esp_app_desc.h"
 #include "esp_chip_info.h"
 #include "esp_flash.h"
@@ -72,14 +73,14 @@ void svc_sysinfo_get(sysinfo_t *out)
 #endif
         .idf_ver = app->idf_ver,
         .fw_ver = app->version,
-        .width = bsp_get_screen_width(),
-        .height = bsp_get_screen_height(),
+        .width = panel_get_width(),
+        .height = panel_get_height(),
         .cpu_cores = chip.cores,
         .cpu_mhz = esp_rom_get_cpu_ticks_per_us(),
         .internal_heap_size = heap_caps_get_total_size(INTERNAL_HEAP_CAPS),
         .psram_heap_size = heap_caps_get_total_size(PSRAM_HEAP_CAPS),
     };
-    const char *panel = bsp_panel_name();
+    const char *panel = panel_get_name();
     snprintf(out->panel, sizeof(out->panel), "%.*s", (int)strcspn(panel, " "), panel);
     format_build_time(out, app);
     if (esp_flash_get_size(NULL, &out->flash_size) != ESP_OK) out->flash_size = 0;

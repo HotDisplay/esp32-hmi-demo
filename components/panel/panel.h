@@ -8,6 +8,8 @@
  */
 #pragma once
 
+#include <stdbool.h>
+
 #include "sdkconfig.h"
 #ifdef CONFIG_BSP_PANEL_RGB_H021A04
 #include "panel_h021a04.h"

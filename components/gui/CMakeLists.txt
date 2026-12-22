@@ -42,9 +42,7 @@ idf_component_register(
                  "ui"
                  "service"
                  "assets"
-    REQUIRES bsp
-             display
-             esp_lcd
+    REQUIRES esp_lcd
              esp_lcd_touch
              esp_netif
              esp_system
@@ -53,7 +51,7 @@ idf_component_register(
              freertos
              wifi
              lvgl
-    PRIV_REQUIRES esp_timer esp_app_format spi_flash ethernet sdcard ${camera_requires}
+    PRIV_REQUIRES bsp display panel esp_timer esp_app_format spi_flash ethernet sdcard ${camera_requires}
 )
 
 idf_component_optional_requires(PRIVATE esp_video esp_cam_sensor)

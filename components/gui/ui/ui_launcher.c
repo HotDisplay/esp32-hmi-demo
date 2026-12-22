@@ -12,6 +12,7 @@
 
 #include "app_hmi_demo.h"
 #include "bsp.h"
+#include "panel_info.h"
 #include "sdkconfig.h"
 #include "ui_brand.h"
 #include "ui_launcher_art.h"
@@ -146,7 +147,7 @@ static void create_header(lv_obj_t *parent, int32_t width, int32_t height, int32
 #endif
     create_label(device, chip, UI_COLOR_HOME_TEXT, UI_FONT_NORMAL);
     if (usable_width >= 650) {
-        const char *panel = bsp_panel_name();
+        const char *panel = panel_get_name();
         create_block(device, 1, 14, UI_COLOR_HOME_LINE);
         lv_obj_t *model = create_label(device, "", UI_COLOR_HOME_MUTED, UI_FONT_NORMAL);
         lv_label_set_text_fmt(model, "%.*s", (int)strcspn(panel, " "), panel);

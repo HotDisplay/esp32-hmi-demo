@@ -10,6 +10,7 @@
 #include "esp_event.h"
 
 #include "bsp.h"
+#include "panel_info.h"
 #include "display.h"
 #include "display_test.h"
 #include "touch.h"
@@ -38,8 +39,8 @@ void app_main(void) {
     ESP_RETURN_VOID_ON_ERROR(esp_event_loop_create_default(), TAG, "default event loop creation failed");
 
     ESP_LOGI(TAG, "Board: %s", bsp_board_name());
-    ESP_LOGI(TAG, "Panel: %s", bsp_panel_name());
-    ESP_LOGI(TAG, "Screen: %dx%d", bsp_get_screen_width(), bsp_get_screen_height());
+    ESP_LOGI(TAG, "Panel: %s", panel_get_name());
+    ESP_LOGI(TAG, "Screen: %dx%d", panel_get_width(), panel_get_height());
 
     esp_lcd_panel_handle_t panel = NULL;
     esp_lcd_touch_handle_t touch = NULL;

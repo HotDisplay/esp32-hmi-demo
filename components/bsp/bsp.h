@@ -9,12 +9,10 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "sdkconfig.h"
-#include "driver/gpio.h"
-#include "esp_lcd_panel_rgb.h"
-#include "esp_lcd_touch.h"
-#include "esp_io_expander.h"
+#include "esp_err.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -57,9 +55,6 @@ extern "C" {
 #else
 #define BSP_WIFI_ENABLED        0
 #endif
-
-/* ===== Panel selection (timing + touch coordinate limits) ===== */
-#include "panel.h"
 
 /* ===== Uniform BSP Interface ===== */
 
@@ -138,9 +133,6 @@ esp_err_t bsp_display_enable(bool on);
 esp_err_t bsp_wifi_set_reset(int level);
 
 const char *bsp_board_name(void);
-const char *bsp_panel_name(void);
-uint16_t    bsp_get_screen_width(void);
-uint16_t    bsp_get_screen_height(void);
 
 #ifdef __cplusplus
 }

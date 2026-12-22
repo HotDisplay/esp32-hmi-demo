@@ -10,11 +10,12 @@
 #include <stdint.h>
 #include <string.h>
 #include "display_test_resource.h"
-#include "bsp.h"
+#include "panel.h"
 #include "esp_partition.h"
 #include "esp_log.h"
 
 #if CONFIG_DISPLAY_INTERFACE_RGB
+#include "bsp.h"
 _Static_assert(RGB_LCD_DATA_BITS == 16, "LCD test requires RGB565");
 #define TEST_PIXEL_BYTES 2
 #else

@@ -14,6 +14,7 @@
 #include "display_test.h"
 #include "display_test_resource.h"
 #include "bsp.h"
+#include "panel.h"
 #include "esp_attr.h"
 #include "esp_check.h"
 #include "freertos/FreeRTOS.h"
@@ -21,6 +22,7 @@
 #include "freertos/task.h"
 
 #if CONFIG_DISPLAY_INTERFACE_RGB
+#include "esp_lcd_panel_rgb.h"
 #define TEST_PIXEL_BYTES 2
 #else
 #include "esp_lcd_mipi_dsi.h"

@@ -22,5 +22,6 @@ endif()
 idf_component_register(
     SRCS ${srcs}
     INCLUDE_DIRS "."
-    REQUIRES esp_lcd bsp panel esp_lcd_mipi esp_partition
+    REQUIRES esp_lcd esp_partition
+    PRIV_REQUIRES bsp panel esp_lcd_mipi
 )

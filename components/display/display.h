@@ -1,7 +1,7 @@
 #pragma once
 
 #include "sdkconfig.h"
-#include "esp_lcd_panel_rgb.h"
+#include "esp_lcd_panel_ops.h"
 #include "esp_err.h"
 
 #ifdef __cplusplus
@@ -14,8 +14,7 @@ extern "C" {
  * Internally dispatches to the driver selected via menuconfig
  * (CONFIG_DISPLAY_INTERFACE_RGB / CONFIG_DISPLAY_INTERFACE_MIPI).
  *
- * All pinout and timing parameters are taken from the BSP board &
- * panel headers which are already included by bsp.h.
+ * The driver uses the BSP board pinout and the selected Panel timing.
  *
  * @param[out] out_panel Required. Set to NULL on failure.
  */

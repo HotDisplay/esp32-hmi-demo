@@ -13,6 +13,7 @@ idf_component_register(SRC_DIRS "."
                        esp_partition
                        esp_netif
                        esp_event
+                       esp_lcd
                        bsp
                        display
                        touch
@@ -20,6 +21,7 @@ idf_component_register(SRC_DIRS "."
                        wifi
                        ethernet
                        sdcard
+                       PRIV_REQUIRES panel
                        )
 
 # 跟随 menuconfig 的 Display Selection。RGB 使用 RGB565，MIPI 使用 BGR888。

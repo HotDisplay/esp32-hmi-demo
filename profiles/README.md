@@ -50,3 +50,11 @@ To add a profile, copy an existing JSON file, assign a unique case prefix, and u
 1. Add a header under [BSP boards](../components/bsp/boards/) and describe the actual wiring with `BSP_HAS_*`, pin definitions and bus resources. Use `BSP_CTP_RST` for direct touch reset or `BSP_IOEXP_CTP_RST` for expander-controlled reset. For an SD slot, specify its number, bus width and pins. Declare Ethernet only when the board has PHY wiring.
 2. Add the board and target constraint to [BSP Kconfig](../components/bsp/Kconfig.projbuild) and select the header in [bsp.h](../components/bsp/bsp.h). Enable the relevant IDF options and add any required peripheral dependencies or board-specific setup. For Hosted Wi-Fi, check the transport, pins and reset hook.
 3. Add a JSON profile as described above and build both HMI and Native. The existing Launcher and feature pages use board interfaces and build options. Drivers and services report startup, link, mount and camera preview status. Follow the builds with regression tests on the board.
+
+## Adding a panel and querying its information
+
+The BSP owns board pins, capabilities, power, reset and backlight. Panel owns the model, resolution, timings, MIPI commands and touch coordinates. Add the parameter header under `components/panel/panels/rgb/` or `panels/dsi/`. Add the option in `components/display/Kconfig.projbuild` and select that header in `components/panel/panel.h`. Follow the existing `panel_<lowercase-model>.h` and Kconfig naming conventions so the image build can locate the selected header.
+
+Include `panel_info.h` to query screen information. Replace `bsp_panel_name()`, `bsp_get_screen_width()` and `bsp_get_screen_height()` with `panel_get_name()`, `panel_get_width()` and `panel_get_height()`, respectively. Include `panel.h` explicitly when you need timings, framebuffer count or touch coordinates. Declare `PRIV_REQUIRES panel` when only implementation files include Panel headers, or `REQUIRES panel` when a public header includes one.
+
+If a caller obtained RGB LCD or touch driver declarations through `bsp.h` or `display.h`, include the corresponding driver header directly and declare its component dependency.

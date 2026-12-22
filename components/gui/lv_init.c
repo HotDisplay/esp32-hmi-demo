@@ -5,7 +5,7 @@
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
 
-#include "bsp.h"
+#include "panel.h"
 #include "lv_demos.h"
 #include "app_hmi_demo.h"
 #include "gui_touch.h"

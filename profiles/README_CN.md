@@ -50,3 +50,11 @@ ESP-IDF 依次加载公共 defaults、目标 defaults，再加载工具生成的
 1. 在 [BSP boards](../components/bsp/boards/) 新建板头。根据板卡接线填写 `BSP_HAS_*`、引脚和总线资源。触摸直连复位用 `BSP_CTP_RST`，通过扩展器控制则用 `BSP_IOEXP_CTP_RST`。有 SD 卡时填写实际槽位、总线宽度和引脚。以太网仅在板上确有可用 PHY 接线时声明。
 2. 在 [BSP Kconfig](../components/bsp/Kconfig.projbuild) 添加板型选项及目标约束，在 [BSP 选择头](../components/bsp/bsp.h) 关联新板头。按实际需要启用 IDF 外设选项。只有新增硬件确实需要时才增加外设依赖或板专用初始化。Hosted 模组需核对传输方式、引脚和复位钩子。
 3. 使用现有流程添加 JSON 预设并验证 HMI 与 Native。现有 Launcher 和详情页读取板级接口及构建选项。初始化、链路、挂载和摄像头预览状态由驱动或服务报告。编译通过后安排对应实物回归。
+
+## 新增显示屏与屏幕信息
+
+BSP 管理板级引脚、能力、供电、复位和背光。Panel 管理型号、分辨率、显示时序、MIPI 指令和触摸坐标。新增屏幕时，按接口在 `components/panel/panels/rgb/` 或 `panels/dsi/` 添加参数头，在 `components/display/Kconfig.projbuild` 添加选项，再将该选项关联到 `components/panel/panel.h`。沿用 `panel_<型号小写>.h` 和现有 Kconfig 命名，图片转换由 CMake 使用选中的参数头。
+
+查询屏幕信息时包含 `panel_info.h`。将 `bsp_panel_name()`、`bsp_get_screen_width()`、`bsp_get_screen_height()` 分别替换为 `panel_get_name()`、`panel_get_width()`、`panel_get_height()`。如需时序、帧缓冲数量或触摸坐标，显式包含 `panel.h`。仅实现文件使用 Panel 时声明 `PRIV_REQUIRES panel`，对外头文件也包含 Panel 头时声明 `REQUIRES panel`。
+
+如果原调用方通过 `bsp.h` 或 `display.h` 获得 RGB LCD 或触摸驱动声明，请直接包含对应的 ESP-IDF 或触摸驱动头，并声明相应组件依赖。

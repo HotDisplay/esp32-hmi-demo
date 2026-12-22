@@ -9,6 +9,7 @@
 #include "touch.h"
 
 #include "bsp.h"
+#include "panel.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"

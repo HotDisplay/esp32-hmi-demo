@@ -8,7 +8,8 @@
  */
 #include "bsp.h"
 
-#include "esp_lcd_touch.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 #include "driver/gpio.h"
 #include "driver/ledc.h"
@@ -215,7 +216,6 @@ esp_err_t bsp_backlight_enable(void) {
 
 esp_err_t bsp_init(void) {
     ESP_LOGI(TAG, "Initializing BSP for board: %s", BSP_BOARD_NAME);
-    ESP_LOGI(TAG, "LCD: %dx%d", LCD_H_RES, LCD_V_RES);
 
     /* 1. IO Expander init (must precede touch reset on expander pins) */
 #ifdef BSP_USE_IO_EXPANDER
@@ -250,13 +250,6 @@ esp_err_t bsp_init(void) {
 const char *bsp_board_name(void) {
     return BSP_BOARD_NAME;
 }
-
-const char *bsp_panel_name(void) {
-    return BSP_PANEL_NAME;
-}
-
-uint16_t bsp_get_screen_width(void) { return LCD_H_RES; }
-uint16_t bsp_get_screen_height(void) { return LCD_V_RES; }
 
 
 /* ===== Display power / reset control =====

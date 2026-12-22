@@ -1,11 +1,13 @@
 #include "display.h"
 #include "esp_lcd_panel_ops.h"
+#include "esp_lcd_panel_rgb.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "esp_check.h"
 
 /* BSP board + panel macros come via bsp.h chain */
 #include "bsp.h"
+#include "panel.h"
 
 static const char *TAG = "DISPLAY_RGB";
 

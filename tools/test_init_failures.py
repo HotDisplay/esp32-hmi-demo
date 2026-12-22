@@ -194,9 +194,9 @@ static esp_err_t nvs_flash_erase(void) { ++erases; return erase_err; }
 static esp_err_t esp_netif_init(void) { return ESP_OK; }
 static esp_err_t esp_event_loop_create_default(void) { return ESP_OK; }
 static const char *bsp_board_name(void) { return "test board"; }
-static const char *bsp_panel_name(void) { return "test panel"; }
-static int bsp_get_screen_width(void) { return 800; }
-static int bsp_get_screen_height(void) { return 480; }
+static const char *panel_get_name(void) { return "test panel"; }
+static uint16_t panel_get_width(void) { return 800; }
+static uint16_t panel_get_height(void) { return 480; }
 static const char *esp_err_to_name(esp_err_t err) { (void)err; return "mock error"; }
 static esp_err_t bsp_init(void) { return bsp_err; }
 static esp_err_t display_init(esp_lcd_panel_handle_t *panel)
@@ -345,8 +345,6 @@ BSP_STUB = r"""
 #define BSP_BACKLIGHT_EN -1
 #define BSP_BACKLIGHT_PWM 5
 #define BSP_BOARD_NAME "P4"
-#define LCD_H_RES 800
-#define LCD_V_RES 480
 #define LEDC_LOW_SPEED_MODE 0
 #define LEDC_TIMER_0 0
 #define LEDC_TIMER_10_BIT 10
