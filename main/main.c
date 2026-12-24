@@ -8,7 +8,9 @@
 #include "nvs_flash.h"
 #include "esp_netif.h"
 #include "esp_event.h"
+#include "esp_lvgl_port.h"
 
+#include "app_hmi_demo.h"
 #include "bsp.h"
 #include "panel_info.h"
 #include "display.h"
@@ -69,7 +71,12 @@ void app_main(void) {
         ESP_LOGW(TAG, "Continuing without SD card: %s", esp_err_to_name(err));
     }
 
-    ESP_RETURN_VOID_ON_ERROR(lvgl_init(panel, touch), TAG, "HMI initialization failed, backlight stays off");
+    ESP_RETURN_VOID_ON_ERROR(lvgl_init(panel, touch), TAG, "LVGL initialization failed, backlight stays off");
+
+    /* Callbacks may already be active. Leave the port alive on lock failure. */
+    ESP_RETURN_VOID_ON_ERROR(lvgl_port_lock(0) ? ESP_OK : ESP_ERR_TIMEOUT, TAG, "HMI lock failed, backlight stays off");
+    app_hmi_demo();
+    lvgl_port_unlock();
 
     /* The UI has been created. This does not wait for a refresh-complete event. */
     ESP_RETURN_VOID_ON_ERROR(bsp_backlight_enable(), TAG, "HMI backlight could not be enabled");

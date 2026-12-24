@@ -7,8 +7,6 @@
 
 #include "panel.h"
 #include "display_format.h"
-#include "lv_demos.h"
-#include "app_hmi_demo.h"
 #include "gui_touch.h"
 
 static const char *TAG = "LV_PORT";
@@ -75,12 +73,5 @@ esp_err_t lvgl_init(esp_lcd_panel_handle_t panel, esp_lcd_touch_handle_t touch) 
     }
 #endif
 
-    ESP_LOGI(TAG, "Display LVGL UI");
-    /* The port has installed panel callbacks and may own active input here.
-     * Keep that context alive on lock failure. The caller leaves the backlight off. */
-    ESP_RETURN_ON_FALSE(lvgl_port_lock(0), ESP_ERR_TIMEOUT, TAG, "LVGL HMI lock failed");
-    // lv_demo_widgets();
-    app_hmi_demo();
-    lvgl_port_unlock();
     return ESP_OK;
 }

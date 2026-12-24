@@ -188,6 +188,7 @@ APP_STUB = r"""
 static int nvs_first, nvs_final, erase_err, nvs_calls, erases;
 static int bsp_err, display_err, touch_err, sd_err, lv_err, eth_err, bl_err;
 static int displays, touches, lvs, lights, networks;
+static int demos, lock_fails, locked, native_runs;
 static char panel_data, touch_data;
 static esp_err_t nvs_flash_init(void) { return nvs_calls++ ? nvs_final : nvs_first; }
 static esp_err_t nvs_flash_erase(void) { ++erases; return erase_err; }
@@ -218,8 +219,21 @@ static esp_err_t lvgl_init(esp_lcd_panel_handle_t panel, esp_lcd_touch_handle_t 
     ++lvs;
     return lv_err;
 }
-static esp_err_t bsp_backlight_enable(void) { ++lights; return bl_err; }
+static bool lvgl_port_lock(int timeout) {
+    assert(timeout == 0 && !locked);
+    return locked = !lock_fails;
+}
+static void lvgl_port_unlock(void) { assert(locked); locked = 0; }
+static void app_hmi_demo(void) { assert(locked && !lights && lvs == 1); ++demos; }
+static esp_err_t bsp_backlight_enable(void) { assert(!locked && demos == 1); ++lights; return bl_err; }
 static esp_err_t ethernet_init(void) { ++networks; return eth_err; }
+#if CONFIG_DISPLAY_TEST_DEMO
+static esp_err_t display_test_run(esp_lcd_panel_handle_t panel) {
+    assert(panel == &panel_data);
+    ++native_runs;
+    return ESP_OK;
+}
+#endif
 """
 
 APP_TEST = r"""
@@ -227,10 +241,16 @@ static void init_case(void)
 {
     nvs_first = nvs_final = erase_err = bsp_err = display_err = touch_err = sd_err = lv_err = eth_err = bl_err = 0;
     nvs_calls = erases = displays = touches = lvs = lights = networks = 0;
+    demos = lock_fails = locked = native_runs = 0;
 }
 int main(void)
 {
     init_case();
+#if CONFIG_DISPLAY_TEST_DEMO
+    app_main();
+    assert(displays == 1 && native_runs == 1 && !touches && !lvs && !demos && !lights && !networks);
+    passed("native startup skips LVGL and HMI");
+#else
     nvs_first = ESP_ERR_INVALID_STATE;
     app_main();
     assert(nvs_calls == 1 && !erases && !displays);
@@ -262,18 +282,24 @@ int main(void)
     sd_err = ESP_ERR_TIMEOUT;
     eth_err = ESP_ERR_INVALID_STATE;
     app_main();
-    assert(touches == 1 && lvs == 1 && lights == 1 && networks == 1);
+    assert(touches == 1 && lvs == 1 && demos == 1 && lights == 1 && networks == 1);
     passed("optional.touch=261 SD=263 Ethernet=259 HMI and backlight started");
     init_case();
     lv_err = ESP_FAIL;
     app_main();
-    assert(lvs == 1 && !lights);
+    assert(lvs == 1 && !demos && !lights);
     passed("lvgl.-1 backlight not called");
+    init_case();
+    lock_fails = 1;
+    app_main();
+    assert(lvs == 1 && !locked && !demos && !lights && !networks);
+    passed("HMI-lock.263 port context kept, no HMI or backlight");
     init_case();
     bl_err = ESP_ERR_TIMEOUT;
     app_main();
     assert(lights == 1 && !networks);
     passed("backlight.263 startup reports failure");
+#endif
 }
 """
 
@@ -296,7 +322,7 @@ typedef struct { void *panel_handle; int buffer_size, double_buffer, hres, vres,
                  struct { bool buff_spiram, direct_mode; } flags; } lvgl_port_display_cfg_t;
 typedef struct { struct { bool bb_mode, avoid_tearing; } flags; } lvgl_port_display_rgb_cfg_t;
 static char disp;
-static int port_err, display_fails, touch_fails, lock_fails, deinit, add_touch, app_started;
+static int port_err, display_fails, touch_fails, deinit, add_touch;
 static esp_err_t lvgl_port_init(lvgl_port_cfg_t *cfg)
 {
     assert(cfg->task_priority == 10 && cfg->task_stack == 12 * 1024 && cfg->timer_period_ms == 2);
@@ -314,29 +340,24 @@ static void *gui_touch_add(lv_display_t *display, esp_lcd_touch_handle_t touch)
     ++add_touch;
     return touch_fails ? NULL : &disp;
 }
-static bool lvgl_port_lock(int timeout) { assert(timeout == 0); return !lock_fails; }
-static void lvgl_port_unlock(void) {}
-static void app_hmi_demo(void) { ++app_started; }
 """
 LV_TEST = r"""
 int main(void)
 {
     port_err = ESP_ERR_TIMEOUT;
-    assert(lvgl_init(&disp, NULL) == port_err && !deinit && !app_started);
+    assert(lvgl_init(&disp, NULL) == port_err && !deinit);
     passed("port-init.263 original error");
     port_err = ESP_OK;
     display_fails = 1;
-    assert(lvgl_init(&disp, &disp) == ESP_FAIL && deinit == 1 && !add_touch && !app_started);
+    assert(lvgl_init(&disp, &disp) == ESP_FAIL && deinit == 1 && !add_touch);
     passed("display-registration.-1 port deinit no HMI");
     deinit = 0;
     display_fails = 0;
-    lock_fails = 1;
-    assert(lvgl_init(&disp, NULL) == ESP_ERR_TIMEOUT && !deinit && !app_started);
-    passed("HMI-lock.263 callback context kept");
-    lock_fails = 0;
+    assert(lvgl_init(&disp, NULL) == ESP_OK && !deinit && !add_touch);
+    passed("display-only init requires neither HMI nor the application lock");
     touch_fails = 1;
-    assert(lvgl_init(&disp, &disp) == ESP_OK && add_touch == 1 && app_started == 1);
-    passed("touch-registration.ESP_OK HMI started without input");
+    assert(lvgl_init(&disp, &disp) == ESP_OK && add_touch == 1 && !deinit);
+    passed("touch-registration.ESP_OK LVGL initialized without input");
 }
 """
 
@@ -492,6 +513,8 @@ def main():
             run(args.cc, temp, chip, ["-DCONFIG_DISPLAY_USE_TOUCHPAD", f"-DCONFIG_BSP_TOUCH_{chip}"], touch)
         run(args.cc, temp, "touch-disabled", [], touch)
         run(args.cc, temp, "application", [], CHECKS + APP_STUB + body("main/main.c") + APP_TEST)
+        run(args.cc, temp, "native", ["-DCONFIG_DISPLAY_TEST_DEMO=1"],
+            CHECKS + APP_STUB + body("main/main.c") + APP_TEST)
         run(args.cc, temp, "lvgl", [], CHECKS + LV_STUB + body("components/gui/lv_init.c") + LV_TEST)
         run(args.cc, temp, "bsp", [], CHECKS + BSP_STUB + bsp_functions() + BSP_TEST)
 

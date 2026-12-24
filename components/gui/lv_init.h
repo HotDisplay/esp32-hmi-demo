@@ -14,8 +14,13 @@ extern "C" {
  * @param panel  LCD panel handle created by display_init()
  * @param touch  touch handle from touch_init(), may be NULL
  *               (then LVGL runs display-only, no input device is created)
- * @return ESP_OK when the HMI has been created, even if touch is unavailable.
- *         Success does not imply that the first frame has reached the LCD.
+ * @return ESP_OK when the LVGL display is registered, even if touch is unavailable.
+ *
+ * Call once during startup, without holding the LVGL lock. The caller retains
+ * ownership of the driver handles and keeps them alive while the port uses
+ * them. Restart before retrying a failed startup. After success, use
+ * lvgl_port_lock() / lvgl_port_unlock() around application UI creation.
+ * This function does not create a UI, wait for a frame or enable backlight.
  */
 esp_err_t lvgl_init(esp_lcd_panel_handle_t panel, esp_lcd_touch_handle_t touch);
 
