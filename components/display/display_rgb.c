@@ -5,19 +5,10 @@
 #include "esp_log.h"
 #include "esp_check.h"
 
-/* BSP board + panel macros come via bsp.h chain */
 #include "bsp.h"
 #include "panel.h"
 
 static const char *TAG = "DISPLAY_RGB";
-
-#if CONFIG_GUI_CSI_CAMERA_RGB_DIRECT_DMA
-#define RGB_BOUNCE_LINES 0
-#elif CONFIG_GUI_CSI_CAMERA
-#define RGB_BOUNCE_LINES 20
-#else
-#define RGB_BOUNCE_LINES 10
-#endif
 
 esp_err_t display_init_rgb(esp_lcd_panel_handle_t *out_panel) {
     ESP_RETURN_ON_FALSE(out_panel != NULL, ESP_ERR_INVALID_ARG, TAG, "missing output handle");
@@ -28,7 +19,7 @@ esp_err_t display_init_rgb(esp_lcd_panel_handle_t *out_panel) {
         .data_width = RGB_LCD_DATA_BITS,
         .dma_burst_size = 64,
         .num_fbs = LCD_NUM_FB,
-        .bounce_buffer_size_px = RGB_BOUNCE_LINES * LCD_H_RES, // Allow margin for CSI/PPA memory traffic
+        .bounce_buffer_size_px = CONFIG_DISPLAY_RGB_BOUNCE_LINES * LCD_H_RES,
         .clk_src = LCD_CLK_SRC_DEFAULT,
         .disp_gpio_num = -1, // DISP/EN is driven by the BSP (expander on some boards)
         .pclk_gpio_num = BSP_LCD_PCLK,
@@ -72,7 +63,8 @@ esp_err_t display_init_rgb(esp_lcd_panel_handle_t *out_panel) {
     ESP_GOTO_ON_ERROR(esp_lcd_panel_init(panel), err, TAG, "panel init");
 
     ESP_LOGI(TAG, "RGB panel ready: %s, bounce lines=%d",
-             RGB_BOUNCE_LINES ? "bounce buffer" : "direct DMA", RGB_BOUNCE_LINES);
+             CONFIG_DISPLAY_RGB_BOUNCE_LINES ? "bounce buffer" : "direct DMA",
+             CONFIG_DISPLAY_RGB_BOUNCE_LINES);
     *out_panel = panel;
     return ESP_OK;
 

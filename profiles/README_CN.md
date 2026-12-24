@@ -58,3 +58,9 @@ BSP 管理板级引脚、能力、供电、复位和背光。Panel 管理型号�
 查询屏幕信息时包含 `panel_info.h`。将 `bsp_panel_name()`、`bsp_get_screen_width()`、`bsp_get_screen_height()` 分别替换为 `panel_get_name()`、`panel_get_width()`、`panel_get_height()`。如需时序、帧缓冲数量或触摸坐标，显式包含 `panel.h`。仅实现文件使用 Panel 时声明 `PRIV_REQUIRES panel`，对外头文件也包含 Panel 头时声明 `REQUIRES panel`。
 
 如果原调用方通过 `bsp.h` 或 `display.h` 获得 RGB LCD 或触摸驱动声明，请直接包含对应的 ESP-IDF 或触摸驱动头，并声明相应组件依赖。
+
+## RGB 刷新策略
+
+在 `Display Selection → RGB refresh strategy` 选择刷新策略。10 行和 20 行模式均启用 Bounce Buffer，LVGL 的 `bb_mode` 为真。普通 RGB 默认 10 行，P4 启用 CSI 时默认 20 行，原生验屏也沿用该默认值。P4 预设可显式选定 Bounce Buffer 行数，Camera 配置独立。
+
+Direct DMA 诊断使用 0 行，`bb_mode` 为假。沿用 ESP32-P4、CSI、HMI、ESP-IDF 6.0.0 和 esp_lvgl_port 2.9.0 的限制。既有 `CONFIG_GUI_CSI_CAMERA_RGB_DIRECT_DMA=y` 仍能选中该模式。预设和 sdkconfig defaults 只填写一个模式，预设工具会拒绝 Kconfig 无法满足的请求。CSI、Wi-Fi 并发及 Direct DMA 的显示稳定性仍需实物验证。

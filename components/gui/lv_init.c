@@ -45,16 +45,12 @@ esp_err_t lvgl_init(esp_lcd_panel_handle_t panel, esp_lcd_touch_handle_t touch) 
 #if CONFIG_DISPLAY_INTERFACE_RGB
     const lvgl_port_display_rgb_cfg_t rgb_cfg = {
         .flags = {
-#if CONFIG_GUI_CSI_CAMERA_RGB_DIRECT_DMA
-            .bb_mode = false,
-#else
-            .bb_mode = true, // display_init_rgb() enables bounce buffers
-#endif
+            .bb_mode = CONFIG_DISPLAY_RGB_BOUNCE_LINES > 0,
             .avoid_tearing = true,
         },
     };
     lv_display_t *display = lvgl_port_add_disp_rgb(&display_cfg, &rgb_cfg);
-#if CONFIG_GUI_CSI_CAMERA_RGB_DIRECT_DMA
+#if CONFIG_DISPLAY_RGB_BOUNCE_LINES == 0
     ESP_LOGI(TAG, "RGB direct DMA diagnostic: two VSYNC waits per frame");
 #endif
 #elif CONFIG_DISPLAY_INTERFACE_MIPI

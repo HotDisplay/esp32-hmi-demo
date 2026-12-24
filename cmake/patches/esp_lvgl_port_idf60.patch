@@ -18,7 +18,7 @@ diff --git a/esp_lvgl_port_disp.c b/esp_lvgl_port_disp.c
              /* Waiting for the last frame buffer to complete transmission */
              xSemaphoreTake(disp_ctx->trans_sem, 0);
              xSemaphoreTake(disp_ctx->trans_sem, portMAX_DELAY);
-+#ifdef CONFIG_GUI_CSI_CAMERA_RGB_DIRECT_DMA
++#if defined(CONFIG_DISPLAY_RGB_BOUNCE_LINES) && CONFIG_DISPLAY_RGB_BOUNCE_LINES == 0
 +            /* RGB DMA can still have prefetched the previous frame. */
 +            if (disp_ctx->disp_type == LVGL_PORT_DISP_TYPE_RGB) {
 +                xSemaphoreTake(disp_ctx->trans_sem, portMAX_DELAY);

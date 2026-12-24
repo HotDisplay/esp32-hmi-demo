@@ -62,8 +62,8 @@ endfunction()
 if(IDF_TARGET STREQUAL "esp32p4" AND "$ENV{IDF_VERSION}" VERSION_EQUAL "6.0.0")
     patch_component_source(espressif__esp_lvgl_port 2.9.0
         src/lvgl9/esp_lvgl_port_disp.c esp_lvgl_port_idf60.patch lvgl_port_lib)
-elseif(CONFIG_GUI_CSI_CAMERA_RGB_DIRECT_DMA)
-    message(FATAL_ERROR "GUI_CSI_CAMERA_RGB_DIRECT_DMA requires ESP32-P4 with ESP-IDF 6.0.0.")
+elseif(CONFIG_DISPLAY_INTERFACE_RGB AND CONFIG_DISPLAY_RGB_BOUNCE_LINES STREQUAL "0")
+    message(FATAL_ERROR "RGB Direct DMA requires ESP32-P4 with ESP-IDF 6.0.0.")
 endif()
 
 # DEMO-A02 通过 I/O 扩展器 P00 复位 C6。当前补丁适用于 SDIO 且关闭主机省电的配置。

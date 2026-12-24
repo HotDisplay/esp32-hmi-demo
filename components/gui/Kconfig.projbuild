@@ -27,15 +27,6 @@ menu "CSI Camera Demo"
             by default to isolate PPA cache/DMA interaction with RGB scanout.
             Both paths keep the same preview size and frame rate limit.
 
-    config GUI_CSI_CAMERA_RGB_DIRECT_DMA
-        bool "Use direct RGB DMA (diagnostic)"
-        depends on GUI_CSI_CAMERA && DISPLAY_INTERFACE_RGB && !DISPLAY_TEST_DEMO
-        default n
-        help
-            Scan PSRAM frame buffers directly instead of filling RGB bounce
-            buffers in interrupts. Use this to isolate RGB/CSI contention.
-            IDF 6.0.0 and esp_lvgl_port 2.9.0 use a conservative two-VSYNC
-            wait before reusing a frame buffer; GUI frame rate is reduced.
 endmenu
 
 config ESP_MM_CACHE_MSYNC_C2M_CHUNKED_OPS_MAX_LEN

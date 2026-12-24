@@ -58,3 +58,8 @@ The BSP owns board pins, capabilities, power, reset and backlight. Panel owns th
 Include `panel_info.h` to query screen information. Replace `bsp_panel_name()`, `bsp_get_screen_width()` and `bsp_get_screen_height()` with `panel_get_name()`, `panel_get_width()` and `panel_get_height()`, respectively. Include `panel.h` explicitly when you need timings, framebuffer count or touch coordinates. Declare `PRIV_REQUIRES panel` when only implementation files include Panel headers, or `REQUIRES panel` when a public header includes one.
 
 If a caller obtained RGB LCD or touch driver declarations through `bsp.h` or `display.h`, include the corresponding driver header directly and declare its component dependency.
+## RGB refresh strategy
+
+Select the strategy in `Display Selection → RGB refresh strategy`. The 10-line and 20-line modes use bounce buffers with LVGL `bb_mode` enabled. RGB defaults to 10 lines, or 20 on ESP32-P4 with CSI, including Native mode. A P4 profile can explicitly select a bounce-buffer size without changing Camera settings.
+
+Direct DMA uses zero bounce lines and disables `bb_mode`. It keeps the existing ESP32-P4, CSI, HMI, ESP-IDF 6.0.0 and esp_lvgl_port 2.9.0 requirements. Existing `CONFIG_GUI_CSI_CAMERA_RGB_DIRECT_DMA=y` settings still select it. In profiles and sdkconfig defaults, request only one choice member. The profile runner rejects requests that Kconfig cannot honor. Display stability with CSI, Wi-Fi and Direct DMA still needs board testing.

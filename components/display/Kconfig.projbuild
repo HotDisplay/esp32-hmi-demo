@@ -25,6 +25,37 @@ menu "Display Selection"
 
     if DISPLAY_INTERFACE_RGB
 
+        choice DISPLAY_RGB_REFRESH
+            prompt "RGB refresh strategy"
+            default DISPLAY_RGB_BOUNCE_20 if GUI_CSI_CAMERA
+            default DISPLAY_RGB_BOUNCE_10
+
+            config DISPLAY_RGB_BOUNCE_10
+                bool "Bounce buffer (10 lines)"
+
+            config DISPLAY_RGB_BOUNCE_20
+                bool "Bounce buffer (20 lines, ESP32-P4)"
+                depends on IDF_TARGET_ESP32P4
+                help
+                    Reserve extra scanout margin for concurrent CSI/PPA traffic.
+                    This is the default with CSI, including in native LCD test mode.
+
+            # Keep the old symbol so saved Direct DMA configurations still select it.
+            config GUI_CSI_CAMERA_RGB_DIRECT_DMA
+                bool "Direct DMA (diagnostic, no bounce buffer)"
+                depends on IDF_TARGET_ESP32P4 && GUI_CSI_CAMERA && !DISPLAY_TEST_DEMO
+                help
+                    Scan PSRAM frame buffers directly. Requires ESP-IDF 6.0.0
+                    and esp_lvgl_port 2.9.0. The diagnostic uses two VSYNC waits
+                    before reusing a frame buffer, reducing the GUI frame rate.
+        endchoice
+
+        config DISPLAY_RGB_BOUNCE_LINES
+            int
+            default 0 if GUI_CSI_CAMERA_RGB_DIRECT_DMA
+            default 20 if DISPLAY_RGB_BOUNCE_20
+            default 10
+
         choice BSP_PANEL_RGB
             prompt "RGB LCD Panel"
             default BSP_PANEL_RGB_H050A29
